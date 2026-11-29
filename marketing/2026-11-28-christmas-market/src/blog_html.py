@@ -6,7 +6,7 @@
     python3 blog_html.py ../blog/jamsil.md   # → ../output/blog_jamsil.html
 
 초안에서 쓰는 문법만 지원한다: ## 소제목, **굵게**, [링크](url), 표, "- " 목록, ---, [사진: ...],
-![설명](이미지 경로) 한 줄, *사진 출처* 한 줄(가운데 작은 회색 글씨).
+![설명](이미지 경로) 한 줄, *사진 출처* 또는 _사진 출처_ 한 줄(가운데 작은 회색 글씨).
 """
 import html
 import os
@@ -78,9 +78,11 @@ def body_html(lines: list[str]) -> str:
             out.append(f'<p style="margin:16px 0 4px;text-align:center"><img src="{html.escape(src)}" '
                        f'data-file="{html.escape(os.path.basename(m.group(2)))}" '
                        f'alt="{html.escape(m.group(1))}" style="max-width:100%;border-radius:6px"></p>')
-        elif m := re.fullmatch(r'\*([^*].*)\*', line.strip()):
+        # 캡션: *...* 또는 _..._ (커밋 시 Prettier가 *를 _로 바꾼다)
+        elif m := re.fullmatch(r'\*([^*].*)\*|_([^_].*)_', line.strip()):
             flush()
-            out.append(f'<p style="margin:0 0 16px;text-align:center;font-size:13px;color:#888">{inline(m.group(1))}</p>')
+            cap = m.group(1) or m.group(2)
+            out.append(f'<p style="margin:0 0 16px;text-align:center;font-size:13px;color:#888">{inline(cap)}</p>')
             out.append(BLANK)
         elif line.lstrip().startswith('|'):
             flush()
