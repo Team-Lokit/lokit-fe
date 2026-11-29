@@ -139,6 +139,8 @@ for f in geo['features']:
 
 EMD = {f['properties']['code']: f['geometry'] for f in json.load(open(os.path.join(MAP, 'emd', '11.json')))['features']}
 SGG = {f['properties']['code']: f['geometry'] for f in geo['features'] if f['properties']['code'] in NAMES}
+# 광진구: sgg.json은 옛 코드 11210, emd/11.json과 이 파일은 새 코드 11215를 쓴다
+SGG.setdefault('11215', next(f['geometry'] for f in geo['features'] if f['properties']['code'] == '11210'))
 
 
 def region_photo(geom, t, photo, label, stroke=3.2, lpos='bottom'):
