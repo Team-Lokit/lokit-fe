@@ -1,16 +1,16 @@
 # 2026 서울 크리스마스 마켓 5곳
 
-캐러셀 7장, 인스타그램 릴스, 유튜브 Shorts, 네이버 블로그 글(`blog/`).
+캐러셀 7장, 인스타그램 릴스, 유튜브 Shorts, 네이버 블로그 글(`src/blog/`).
 
 ```bash
 cd src
 python3 render.py carousel   # output/slide1~7.png
 python3 render.py reels      # output/reel.mp4, reel_cover.png
 python3 render.py shorts     # output/shorts.mp4
-python3 blog_html.py ../blog/jamsil.md   # output/blog_jamsil.html (네이버 블로그 붙여 넣기용)
+python3 render.py blog      # output/blog/jamsil.html + 사진 (네이버 블로그 붙여 넣기용)
 ```
 
-네이버 스마트에디터는 마크다운을 해석하지 않습니다. `blog_html.py`로 만든 페이지를 브라우저에서 열고 각 칸의 "복사" 버튼으로 붙여 넣으면 굵기·표·링크가 유지됩니다.
+네이버 스마트에디터는 마크다운을 해석하지 않습니다. `output/blog/jamsil.html`을 브라우저에서 열고 각 칸의 "복사" 버튼으로 붙여 넣으면 굵기·표·링크가 유지됩니다. 사진은 같은 폴더(`output/blog/`)에서 끌어다 놓습니다.
 
 문구 위치: 마켓 정보는 `src/build.py`(캐러셀)와 `src/reel/reel_build.py`(영상) 양쪽, 후킹·아웃트로·CTA는 `src/reel/make_variants.py`.
 
@@ -28,7 +28,7 @@ python3 blog_html.py ../blog/jamsil.md   # output/blog_jamsil.html (네이버 �
 
 ### 잠실 상세 (2026-11-29 확인)
 
-네이버 블로그 글([blog/jamsil.md](blog/jamsil.md))에 쓴 정보의 근거입니다.
+네이버 블로그 글([src/blog/jamsil.md](src/blog/jamsil.md))에 쓴 정보의 근거입니다.
 
 | 출처                                                                                                              | 확인한 내용                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | ----------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -40,7 +40,7 @@ python3 blog_html.py ../blog/jamsil.md   # output/blog_jamsil.html (네이버 �
 
 ## 사진 출처
 
-`blog/images/`의 사진은 모두 위키미디어 공용에서 받은 저작권 프리(CC0) 또는 출처 표기 조건부(CC BY-SA) 사진입니다. 글에는 사진 아래에 출처 줄을 꼭 남깁니다.
+`src/blog/images/`의 사진은 모두 위키미디어 공용에서 받은 저작권 프리(CC0) 또는 출처 표기 조건부(CC BY-SA) 사진입니다. 글에는 사진 아래에 출처 줄을 꼭 남깁니다.
 
 | 파일                  | 내용                                                | 작가 · 라이선스                                       | 원본                                                                                                                     |
 | --------------------- | --------------------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
@@ -50,8 +50,8 @@ python3 blog_html.py ../blog/jamsil.md   # output/blog_jamsil.html (네이버 �
 
 | clock-tower-lights.jpg | 영국 브라이턴 주빌리 시계탑 크리스마스 조명 (참고 이미지) | Images George Rex · CC BY-SA 4.0 (작가·라이선스 표기 필수) | [Commons](https://commons.wikimedia.org/wiki/File:Clock_Tower_-_Xmas_Lights_-_Flickr_-_Images_George_Rex.jpg) |
 | market-stalls.jpg | 영국 체스터 크리스마스 마켓 부스 (참고 이미지) | Jeff Buck · CC BY-SA 2.0 (작가·라이선스 표기 필수) | [Commons](https://commons.wikimedia.org/wiki/File:Chester_Christmas_Market_2015_-_geograph.org.uk_-_4764340.jpg) |
-| thumb-jamsil.png | 대표사진(검색 썸네일), 1:1 | 직접 제작 (`src/blog_thumb.py`), 배경은 lotte-tower-night.jpg | |
-| lokit-app-jamsil.png | 로킷 앱 화면 예시 (송파구에 회전목마 사진) | 직접 제작 (`src/blog_app.py`), 지도 속 사진은 carousel.jpg | |
+| thumb-jamsil.png | 대표사진(검색 썸네일), 1:1 | 직접 제작 (`src/blog_thumb.py` → `output/blog/`), 배경은 lotte-tower-night.jpg | |
+| lokit-app-jamsil.png | 로킷 앱 화면 예시 (송파구에 회전목마 사진) | 직접 제작 (`src/blog_app.py` → `output/blog/`), 지도 속 사진은 carousel.jpg | |
 
 - 잠실 마켓 현장 사진은 저작권 프리 사진이 없어서, 잠실 마켓 테마(19세기 영국)와 맞는 해외 사진을 참고 이미지로 씁니다. 타임 쇼·라이브 스테이지는 맞는 사진이 없어 사진 없이 둡니다.
 - 해외 사진은 잠실 사진처럼 보이지 않게 "참고 이미지"라고 밝힙니다.

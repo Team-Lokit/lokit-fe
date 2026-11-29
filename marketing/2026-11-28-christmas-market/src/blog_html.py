@@ -3,7 +3,10 @@
 네이버 스마트에디터는 마크다운을 해석하지 않지만, 웹페이지에서 서식째 복사한 굵기·링크·표는 유지한다.
 그래서 인라인 스타일만 쓴 HTML로 바꾸고, 제목·본문·태그마다 복사 버튼을 단다.
 
-    python3 blog_html.py ../blog/jamsil.md   # → ../output/blog_jamsil.html
+    python3 blog_html.py blog/jamsil.md   # → ../output/blog/jamsil.html  (보통은 render.py blog로 같이 만든다)
+
+글에 쓰인 사진은 output/blog/ 한 폴더에 모은다. src/blog/images/의 사진은 복사하고,
+썸네일·앱 화면처럼 스크립트가 만드는 사진은 이미 output/blog/에 있어야 한다.
 
 초안에서 쓰는 문법만 지원한다: ## 소제목, **굵게**, [링크](url), 표, "- " 목록, ---, [사진: ...],
 ![설명](이미지 경로) 한 줄, *사진 출처* 또는 _사진 출처_ 한 줄(가운데 작은 회색 글씨).
@@ -11,6 +14,7 @@
 import html
 import os
 import re
+import shutil
 import sys
 
 ACCENT = '#2F6B5E'
@@ -71,9 +75,7 @@ def body_html(lines: list[str]) -> str:
             out.append(BLANK)
         elif m := re.fullmatch(r'!\[([^\]]*)\]\(([^)]+)\)', line.strip()):
             flush()
-            # 초안 기준 상대 경로를 결과 페이지(output/) 기준으로 바꾼다
-            src = m.group(2) if m.group(2).startswith('http') else os.path.relpath(
-                os.path.join(SRC_DIR, m.group(2)), OUT_DIR)
+            src = m.group(2) if m.group(2).startswith('http') else collect(m.group(2))
             # 복사할 때는 data-file 안내 칸으로 바뀐다 (네이버가 내 컴퓨터 파일을 못 가져와 "존재하지 않는 이미지"가 뜸)
             out.append(f'<p style="margin:16px 0 4px;text-align:center"><img src="{html.escape(src)}" '
                        f'data-file="{html.escape(os.path.basename(m.group(2)))}" '
@@ -148,7 +150,7 @@ button.done{{background:#666}}
 <div class="guide">
 <b>붙여 넣는 법</b><br>
 1. 각 칸의 <b>복사</b> 버튼을 누르고, 네이버 블로그 에디터의 같은 자리에 붙여 넣기(⌘V)<br>
-2. 붙여 넣은 글의 "📷 여기에 blog/images/○○ 끌어다 놓기" 줄마다 Finder에서 그 파일을 끌어다 놓고, 안내 줄은 지우기<br>
+2. 붙여 넣은 글의 "📷 여기에 ○○ 끌어다 놓기" 줄마다 이 페이지가 있는 폴더(output/blog/)에서 그 파일을 끌어다 놓고, 안내 줄은 지우기<br>
 &nbsp;&nbsp;&nbsp;사진 아래 회색 출처 줄은 꼭 남기기 · 회색 점선 칸은 직접 찍은 사진 자리<br>
 3. 링크는 에디터에서 링크 카드(미리보기)로 바뀌면 그대로 둬도 돼요
 </div>
@@ -165,7 +167,7 @@ document.querySelectorAll('button[data-t]').forEach(b => b.onclick = () => {{
   const el = document.getElementById(b.dataset.t).cloneNode(true);
   el.querySelectorAll('img[data-file]').forEach(img => {{
     const p = document.createElement('p');
-    p.textContent = '📷 여기에 blog/images/' + img.dataset.file + ' 끌어다 놓기 (이 줄은 지우기)';
+    p.textContent = '📷 여기에 ' + img.dataset.file + ' 끌어다 놓기 (이 줄은 지우기)';
     img.closest('p').replaceWith(p);
   }});
   // 화면 선택 영역을 복사하면 브라우저가 페이지 배경색까지 글자마다 붙인다.
@@ -191,14 +193,28 @@ document.querySelectorAll('.chip').forEach(c => c.onclick = () => {{
 '''
 
 
-SRC_DIR = OUT_DIR = ''
+HERE = os.path.dirname(os.path.abspath(__file__))
+OUT_DIR = os.path.abspath(os.path.join(HERE, '..', 'output', 'blog'))
+SRC_DIR = ''
+
+
+def collect(rel: str) -> str:
+    """초안의 사진 경로(images/x.jpg)를 output/blog/x.jpg로 모으고, 페이지 기준 경로(파일 이름)를 돌려준다."""
+    name = os.path.basename(rel)
+    src = os.path.join(SRC_DIR, rel)
+    dst = os.path.join(OUT_DIR, name)
+    if os.path.exists(src):
+        shutil.copy2(src, dst)
+    elif not os.path.exists(dst):
+        sys.exit(f'사진 없음: {rel} (src/blog/images/에도 output/blog/에도 없음. render.py blog로 먼저 만들기)')
+    return name
 
 
 def main():
-    global SRC_DIR, OUT_DIR
-    src = os.path.abspath(sys.argv[1])
+    global SRC_DIR
+    src = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, 'blog', 'jamsil.md'))
     SRC_DIR = os.path.dirname(src)
-    OUT_DIR = os.path.abspath(os.path.join(SRC_DIR, '..', 'output'))
+    os.makedirs(OUT_DIR, exist_ok=True)
     sec = split_sections(open(src, encoding='utf-8').read())
     title = ' '.join(l.strip() for l in sec.get('제목', []) if l.strip())
     # 네이버 태그 칸은 특수문자(#)를 받지 않고, 여러 태그를 한 번에 붙여 넣으면 공백·쉼표·줄바꿈 모두 한 덩어리로 들어간다.
@@ -207,9 +223,7 @@ def main():
     chips = ''.join(f'<button class="chip" data-v="{html.escape(t)}">{html.escape(t)}</button>' for t in tag_list)
     page = PAGE.format(title=html.escape(title), body=body_html(sec['본문']),
                        chips=chips, accent=ACCENT)
-    out_dir = os.path.join(os.path.dirname(src), '..', 'output')
-    os.makedirs(out_dir, exist_ok=True)
-    out = os.path.abspath(os.path.join(out_dir, f'blog_{os.path.splitext(os.path.basename(src))[0]}.html'))
+    out = os.path.join(OUT_DIR, os.path.splitext(os.path.basename(src))[0] + '.html')
     open(out, 'w', encoding='utf-8').write(page)
     print(out)
 

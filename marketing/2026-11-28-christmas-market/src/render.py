@@ -4,6 +4,7 @@
     python3 render.py reels                   # reel.mp4 + reel_cover.png
     python3 render.py shorts                  # shorts.mp4
     python3 render.py shorts --at 0 4.5 20    # 특정 시점만 output/frames/에 PNG로 (미리보기)
+    python3 render.py blog                    # output/blog/ (네이버 블로그 붙여 넣기 페이지 + 사진)
 """
 import argparse, os, subprocess, sys
 
@@ -19,7 +20,7 @@ def run(script):
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser()
-    ap.add_argument('target', choices=['carousel', 'shorts', 'reels'])
+    ap.add_argument('target', choices=['carousel', 'shorts', 'reels', 'blog'])
     ap.add_argument('--at', nargs='+', type=float, help='이 시점들만 PNG로 저장')
     a = ap.parse_args()
 
@@ -28,6 +29,13 @@ if __name__ == '__main__':
         render.elements(os.path.join(HERE, 'carousel.html'), (1080, 1350),
                         [(f'section.slide:nth-of-type({i})', os.path.join(OUT, f'slide{i}.png')) for i in range(1, 8)])
         print(f'{OUT}/slide1~7.png')
+        sys.exit()
+
+    if a.target == 'blog':
+        run('blog_thumb.py')  # 대표사진
+        run('blog_app.py')    # 로킷 앱 화면 예시
+        run('blog_html.py')   # 붙여 넣기 페이지 + 사진 모으기
+        print(f'{OUT}/blog/jamsil.html')
         sys.exit()
 
     run('reel/reel_build.py')

@@ -1,6 +1,6 @@
 """네이버 블로그 대표사진(검색 썸네일): 롯데월드타워 야경 위에 제목. 1:1.
 
-    python3 blog_thumb.py   # → ../blog/images/thumb-jamsil.png
+    python3 blog_thumb.py   # → ../output/blog/thumb-jamsil.png  (보통은 render.py blog로 같이 만든다)
 """
 import os, sys
 
@@ -8,14 +8,14 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', '..'))  # marketing/
 from common import brand, render  # noqa: E402
 
-OUT = os.path.abspath(os.path.join(HERE, '..', 'blog', 'images', 'thumb-jamsil.png'))
+OUT = os.path.abspath(os.path.join(HERE, '..', 'output', 'blog', 'thumb-jamsil.png'))
 
 page = f'''<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>잠실 썸네일</title>
 {brand.css_link(HERE)}<style>
 * {{ margin: 0; padding: 0; box-sizing: border-box; }}
 body {{ background: #000; font-family: Pretendard, sans-serif; -webkit-font-smoothing: antialiased; letter-spacing: -0.03em; }}
 .thumb {{ position: relative; width: 1080px; height: 1080px; overflow: hidden;
-  background: url('../blog/images/lotte-tower-night.jpg') 70% 8% / 1080px auto no-repeat, #0F1730; }}
+  background: url('blog/images/lotte-tower-night.jpg') 70% 8% / 1080px auto no-repeat, #0F1730; }}
 .shade {{ position: absolute; inset: 0;
   background: linear-gradient(180deg, rgba(8,12,28,.92) 0%, rgba(8,12,28,.55) 38%, rgba(8,12,28,0) 58%, rgba(8,12,28,.15) 80%, rgba(8,12,28,.75) 100%); }}
 .txt {{ position: absolute; left: 84px; top: 92px; color: #fff; }}

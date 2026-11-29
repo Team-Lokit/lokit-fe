@@ -1,8 +1,8 @@
 """블로그용 로킷 앱 화면 예시 이미지: 송파구(잠실)가 사진으로 채워진 커플지도.
 
-캐러셀(build.py)의 지도·폰 목업 함수를 그대로 쓴다. 사진은 blog/images/의 저작권 프리 사진.
+캐러셀(build.py)의 지도·폰 목업 함수를 그대로 쓴다. 사진은 src/blog/images/의 저작권 프리 사진.
 
-    python3 blog_app.py   # → ../blog/images/lokit-app-jamsil.png
+    python3 blog_app.py   # → ../output/blog/lokit-app-jamsil.png  (보통은 render.py blog로 같이 만든다)
 """
 import os, sys
 
@@ -12,8 +12,8 @@ sys.path.insert(0, os.path.join(HERE, '..', '..'))  # marketing/
 import build as b  # noqa: E402  (import 시 carousel.html을 다시 만든다. 내용은 같다)
 from common import brand, render  # noqa: E402
 
-PHOTO = "url('../blog/images/carousel.jpg') center/cover"
-OUT = os.path.join(HERE, '..', 'blog', 'images', 'lokit-app-jamsil.png')
+PHOTO = "url('blog/images/carousel.jpg') center/cover"
+OUT = os.path.join(HERE, '..', 'output', 'blog', 'lokit-app-jamsil.png')
 SH = 1230  # 폰 화면 높이
 
 # 송파구 전체를 사진으로 채우고, 주변 구 이름이 보이게 조금 넓게
