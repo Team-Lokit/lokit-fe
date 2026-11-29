@@ -1,5 +1,7 @@
 # 생성물 (render.py / build 스크립트가 다시 만든다)
 carousel.html
+blog_app.html
+blog_thumb.html
 reel/reel.html
 reel/shorts.html
 reel/reels.html
