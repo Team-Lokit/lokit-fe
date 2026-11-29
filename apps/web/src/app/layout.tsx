@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { AppProviders } from './providers';
 import { pretendard } from '@/theme/font';
 import EmotionRegistry from './emotion-registry';
@@ -31,6 +31,14 @@ export const metadata: Metadata = {
   },
 };
 
+// viewport-fit=cover: 앱 WebView가 홈 인디케이터 아래까지 확장되므로 iOS에서 env(safe-area-inset-*)가
+// 실제 값을 갖도록 한다(없으면 항상 0). 네이티브는 같은 값을 --safe-area-inset-* CSS 변수로도 주입한다.
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+};
+
 const enableMocking = process.env.NEXT_PUBLIC_ENABLE_MOCK === 'true';
 
 // 첫 API 요청 전에 API 서버와 TCP/TLS 핸드셰이크를 미리 맺어둔다.
@@ -46,7 +54,8 @@ export default function RootLayout({
   const beusableId = process.env.NEXT_PUBLIC_BEUSABLE_ID;
 
   return (
-    <html lang="ko">
+    // 앱 WebView가 <html>에 safe area CSS 변수를 주입하므로 서버 HTML과 style 속성이 다르다
+    <html lang="ko" suppressHydrationWarning>
       <head>
         {apiOrigin && (
           <link rel="preconnect" href={apiOrigin} crossOrigin="use-credentials" />

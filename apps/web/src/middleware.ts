@@ -28,10 +28,10 @@ export function middleware(request: NextRequest) {
 
   // 인증됨 → 로그인 접근 불가
   if (isLoginPage) {
-    return NextResponse.redirect(new URL(ROUTES.ONBOARDING.START, request.url));
+    return NextResponse.redirect(new URL(ROUTES.HOME, request.url));
   }
 
-  const isOnboarding = pathname.startsWith(ROUTES.ONBOARDING.START);
+  const isConnectPage = pathname === ROUTES.CONNECT;
 
   // coupleStatus 쿠키 없음 → /sync에서 쿠키 동기화 후 원래 경로로 복귀
   if (!coupleStatus) {
@@ -51,46 +51,19 @@ export function middleware(request: NextRequest) {
 
   switch (coupleStatus) {
     case COUPLE_STATUS.COUPLED:
-      // 커플 → 온보딩 접근 불가
-      if (isOnboarding) {
+      // 커플 → 파트너 연결 페이지 접근 불가
+      if (isConnectPage) {
         return NextResponse.redirect(new URL(ROUTES.HOME, request.url));
       }
       break;
 
-    case COUPLE_STATUS.NOT_COUPLED:
-      // 신규 → 온보딩, 회원탈퇴만 허용
-      const allowed = [ROUTES.ONBOARDING.START, ROUTES.SIGNOUT];
-      if (!allowed.some((p) => pathname.startsWith(p))) {
-        return NextResponse.redirect(new URL(ROUTES.ONBOARDING.START, request.url));
-      }
-      break;
-
-    case COUPLE_STATUS.DISCONNECTED_BY_ME: {
-      // 내가 끊음 → 온보딩 connect/verify, 회원탈퇴만 허용
-      const allowed = [
-        ROUTES.ONBOARDING.START,
-        ROUTES.ONBOARDING.PROFILE,
-        ROUTES.ONBOARDING.CONNECT,
-        ROUTES.ONBOARDING.VERIFY,
-        ROUTES.SIGNOUT,
-      ];
-      if (!allowed.some((p) => pathname.startsWith(p))) {
-        return NextResponse.redirect(new URL(ROUTES.ONBOARDING.START, request.url));
-      }
-      break;
-    }
-
-    case COUPLE_STATUS.DISCONNECTED_BY_PARTNER:
-      // 상대가 끊음 → 온보딩만 접근 불가
-      if (isOnboarding) {
-        return NextResponse.redirect(new URL(ROUTES.MYPAGE, request.url));
-      }
-      break;
-
     default:
-      // /sync에서 쿠키 동기화 실패 시 fallback → NOT_COUPLED로 간주
-      if (!isOnboarding) {
-        return NextResponse.redirect(new URL(ROUTES.ONBOARDING.START, request.url));
+      // NOT_COUPLED, DISCONNECTED_BY_ME, DISCONNECTED_BY_PARTNER, DISCONNECTED_EXPIRED,
+      // /sync 쿠키 동기화 실패 → 커플 연결 없이도 서비스 전체 이용 가능.
+      // 끊긴 사용자도 파트너 연결 페이지에서 재연결한다.
+      // 연결 끊기는 커플일 때만 가능하다.
+      if (pathname.startsWith(ROUTES.DISCONNECT)) {
+        return NextResponse.redirect(new URL(ROUTES.MYPAGE, request.url));
       }
       break;
   }

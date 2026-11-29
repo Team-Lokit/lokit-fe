@@ -19,22 +19,18 @@ export const ROUTES = {
       params?: {
         albumId?: number;
         source?: string;
+        /** 캘린더에서 진입 시 해당 날짜(YYYY-MM-DD) 사진만 슬라이더에 노출 */
+        date?: string;
       },
     ) => buildUrlWithQueryParams(`/photo/${photoId}`, params),
     VIEW_WITH_CLUSTER: (photoId: number, clusterId: string) =>
       `/photo/${photoId}?clusterId=${clusterId}`,
   },
-  ONBOARDING: {
-    START: '/onboarding',
-    PROFILE: '/onboarding/profile',
-    CONNECT: '/onboarding/connect',
-    VERIFY: '/onboarding/verify',
-  },
+  CONNECT: '/connect',
   MYPAGE: '/mypage',
   POLICIES: '/mypage/policies',
   ACCOUNT: '/mypage/account',
   NOTIFICATION: '/mypage/notification',
-  RECONNECT: '/reconnect',
   DISCONNECT: '/disconnect',
   SIGNOUT: '/signout',
   SYNC: '/sync',
