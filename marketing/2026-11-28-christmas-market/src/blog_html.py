@@ -36,7 +36,7 @@ def table(rows: list[str]) -> str:
     cells = [[c.strip() for c in r.strip().strip('|').split('|')] for r in rows]
     head, body = cells[0], [r for r in cells[2:]]
     td = 'border:1px solid #ddd;padding:8px 10px;vertical-align:top'
-    out = ['<table style="border-collapse:collapse;width:100%;margin:12px 0;font-size:15px">']
+    out = ['<table style="border-collapse:collapse;width:100%;margin:12px 0">']
     out.append('<tr>' + ''.join(f'<th style="{td};background:#f3f5f4;text-align:left">{inline(c)}</th>' for c in head) + '</tr>')
     for r in body:
         out.append('<tr>' + ''.join(f'<td style="{td}">{inline(c)}</td>' for c in r) + '</tr>')
@@ -49,11 +49,12 @@ def body_html(lines: list[str]) -> str:
 
     # 네이버 에디터는 붙여 넣을 때 <br>과 CSS 여백을 버리고 <p> 단위로만 줄을 나눈다.
     # 그래서 한 줄을 <p> 하나로, 문단 사이 빈 줄은 빈 <p>로 만든다.
-    BLANK = '<p style="margin:0;line-height:1.8">&nbsp;</p>'
+    # 본문 글자 크기·행간은 넣지 않는다: 블로그 기본 서체 설정(기본서체·16·180%)을 그대로 따르게.
+    BLANK = '<p>&nbsp;</p>'
 
     def flush():
         if para:
-            out.extend(f'<p style="margin:0;line-height:1.8">{inline(l)}</p>' for l in para)
+            out.extend(f'<p>{inline(l)}</p>' for l in para)
             out.append(BLANK)
             para.clear()
 
@@ -63,7 +64,7 @@ def body_html(lines: list[str]) -> str:
             flush()
         elif line.startswith('## '):
             flush()
-            out.append(f'<h3 style="margin:28px 0 12px;font-size:21px;color:{ACCENT}">{inline(line[3:])}</h3>')
+            out.append(f'<h3 style="color:{ACCENT}">{inline(line[3:])}</h3>')
             out.append(BLANK)
         elif line.strip() == '---':
             flush()
@@ -99,7 +100,7 @@ def body_html(lines: list[str]) -> str:
             items = []
             while i < len(lines) and lines[i].startswith('- '):
                 items.append(lines[i][2:]); i += 1
-            out.append('<ul style="margin:0 0 14px;padding-left:22px;line-height:1.8">'
+            out.append('<ul style="padding-left:22px">'
                        + ''.join(f'<li>{inline(t)}</li>' for t in items) + '</ul>')
             out.append(BLANK)
             continue
@@ -143,6 +144,7 @@ body{{margin:0;background:#eef0ef;font-family:-apple-system,"Apple SD Gothic Neo
 button{{border:0;border-radius:8px;background:{accent};color:#fff;font-size:14px;font-weight:700;padding:8px 16px;cursor:pointer}}
 button.done{{background:#666}}
 .content{{font-size:16px}}
+#body{{line-height:1.8}} #body p{{margin:0}} #body h3{{font-size:19px;margin:0}} #body ul{{margin:0}}
 .chips{{display:flex;flex-wrap:wrap;gap:8px}}
 .chip{{background:#eef3f1;color:{accent};font-weight:600;padding:8px 12px}}
 .chip.done{{background:{accent};color:#fff}}
