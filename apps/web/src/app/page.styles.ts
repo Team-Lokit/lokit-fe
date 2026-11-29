@@ -44,6 +44,8 @@ export const CalendarViewContainer = styled.div`
   width: 100%;
   height: 100%;
   overflow-y: auto;
+  /* 끝에서 더 당겨도 화면이 늘어나거나(Android) 튕기지(iOS) 않도록 */
+  overscroll-behavior: none;
   /* 기록 개수 뱃지가 없으므로 헤더(60px) 바로 아래부터 시작 */
   padding-top: 60px;
   /* 6주짜리 달에서도 마지막 주가 하단 뷰 스위처에 가리지 않도록 */
