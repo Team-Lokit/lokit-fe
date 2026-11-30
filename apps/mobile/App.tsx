@@ -111,6 +111,9 @@ function AppContent() {
         ref={webViewRef}
         source={{ uri: webUrl }}
         style={styles.webView}
+        // 문서 전체 바운스를 끈다. 켜두면 헤더·하단 영역까지 화면 전체가 끌려 내려간다.
+        // 안쪽 스크롤 영역(overflow-y: auto, 예: 댓글 목록)은 그대로 바운스된다. (iOS 전용 옵션)
+        bounces={false}
         // Android 전용 옵션이며 기본값이 false라, 켜주지 않으면 WebView 내 navigator.geolocation이 동작하지 않음
         geolocationEnabled
         // iOS 16.4+에서 기본값이 false라, 켜주지 않으면 Safari 개발자 도구(Develop 메뉴)에 WebView가 안 뜬다
@@ -170,17 +173,23 @@ function getWebAppUrl() {
   );
 }
 
+/** 앱 배경색. 상태바 뒤, WebView 배경(화면을 당겼을 때 드러나는 영역 포함)에 같은 색을 쓴다. */
+const APP_BACKGROUND_COLOR = '#000000';
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
     // 상태바 뒤 배경색
-    backgroundColor: '#000000',
+    backgroundColor: APP_BACKGROUND_COLOR,
   },
   content: {
     flex: 1,
+    backgroundColor: APP_BACKGROUND_COLOR,
   },
   webView: {
     flex: 1,
+    // 웹이 그려지기 전이나 화면을 당겼을 때 WebView 기본 배경(흰색)이 보이지 않도록 한다
+    backgroundColor: APP_BACKGROUND_COLOR,
   },
 });
 
