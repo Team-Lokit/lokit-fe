@@ -66,6 +66,28 @@ export const MoreButton = styled.button`
   }
 `;
 
+/** 정보 조회 실패 안내 + 다시 시도 칩 */
+export const ErrorInfo = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 8px;
+`;
+
+/** 아이콘 + 안내 문구 */
+export const ErrorMessage = styled.p`
+  ${({ theme }) => theme.typography.body14Regular}
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: ${({ theme }) => theme.colors.grayScale[0]};
+  text-shadow: 0 0 6px rgba(0, 0, 0, 0.5);
+
+  svg {
+    flex-shrink: 0;
+  }
+`;
+
 /** 날짜 · 주소 · 앨범 · 댓글 칩 */
 export const ContainerB = styled.div`
   display: flex;

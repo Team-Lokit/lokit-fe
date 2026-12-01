@@ -10,6 +10,7 @@ import { useQueryErrorResetBoundary } from '@tanstack/react-query';
  * - 첫 에러에서 쿼리 에러 상태를 reset하고 다시 렌더링해 브라우저가 쿠키를 실어 재요청하게 합니다.
  * - 401이면 customFetcher가 로그인 화면으로 보냅니다.
  * - 재요청도 실패하면 fallback이 있으면 fallback을 보여주고, 없으면 상위 에러 바운더리로 넘깁니다.
+ * - fallback을 함수로 넘기면 에러와 retry를 받아, 에러 종류별 안내나 재시도 버튼을 그릴 수 있습니다.
  *
  * @see https://tanstack.com/query/latest/docs/framework/react/reference/QueryErrorResetBoundary
  */
@@ -19,7 +20,7 @@ export default function QueryRetryBoundary({
 }: {
   children: ReactNode;
   /** 재요청도 실패했을 때 보여줄 UI. 없으면 상위 에러 바운더리로 에러를 넘긴다. */
-  fallback?: ReactNode;
+  fallback?: QueryRetryFallback;
 }) {
   const { reset } = useQueryErrorResetBoundary();
 
@@ -30,10 +31,18 @@ export default function QueryRetryBoundary({
   );
 }
 
+export interface QueryRetryFallbackProps {
+  error: unknown;
+  /** 쿼리 에러 상태를 초기화하고 다시 렌더링해 재요청한다 */
+  retry: () => void;
+}
+
+type QueryRetryFallback = ReactNode | ((props: QueryRetryFallbackProps) => ReactNode);
+
 interface RetryOnceBoundaryProps {
   children: ReactNode;
   onRetry: () => void;
-  fallback?: ReactNode;
+  fallback?: QueryRetryFallback;
 }
 
 interface RetryOnceBoundaryState {
@@ -57,14 +66,24 @@ class RetryOnceBoundary extends Component<
     this.setState({ error: null, hasRetried: true });
   }
 
+  /** fallback에서 수동으로 다시 시도할 때. 다시 실패하면 fallback을 그대로 보여준다. */
+  retry = () => {
+    this.props.onRetry();
+    this.setState({ error: null });
+  };
+
   render() {
-    if (this.state.error !== null) {
-      if (this.state.hasRetried) {
-        if (this.props.fallback !== undefined) return this.props.fallback;
-        throw this.state.error;
+    const { error, hasRetried } = this.state;
+    const { fallback, children } = this.props;
+
+    if (error !== null) {
+      if (hasRetried) {
+        if (typeof fallback === 'function') return fallback({ error, retry: this.retry });
+        if (fallback !== undefined) return fallback;
+        throw error;
       }
       return null;
     }
-    return this.props.children;
+    return children;
   }
 }
