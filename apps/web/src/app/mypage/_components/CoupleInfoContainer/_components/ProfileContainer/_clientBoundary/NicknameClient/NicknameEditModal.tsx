@@ -11,6 +11,8 @@ import Input from '@/components/input/Input';
 import TextButton from '@/components/buttons/textButton/TextButton';
 import * as S from './NicknameEditModal.styles';
 
+const NICKNAME_MAX_LENGTH = 6;
+
 interface NicknameEditModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -65,7 +67,9 @@ export default function NicknameEditModal({
     );
   };
 
-  const isSubmitDisabled = isPending || !nickname.trim();
+  // 제한이 6자로 줄기 전에 만든 긴 닉네임은 줄이기 전까지 저장할 수 없다
+  const isSubmitDisabled =
+    isPending || !nickname.trim() || nickname.trim().length > NICKNAME_MAX_LENGTH;
 
   return (
     <Modal isOpen={isOpen} onClose={onClose}>
@@ -78,7 +82,7 @@ export default function NicknameEditModal({
             value={nickname}
             onChange={setNickname}
             placeholder="닉네임을 입력하세요"
-            max={10}
+            max={NICKNAME_MAX_LENGTH}
           />
         </S.InputSection>
         <Modal.Footer>

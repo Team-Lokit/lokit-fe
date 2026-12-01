@@ -34,7 +34,8 @@ const Input = ({
   const isError = !!errorMessage;
   const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
     const newValue = e.target.value;
-    if (newValue.length <= max) {
+    // 이미 max를 넘는 값(예: 제한이 줄기 전에 저장된 값)이어도 지우는 건 허용한다
+    if (newValue.length <= max || newValue.length < value.length) {
       onChange(newValue);
     }
   };

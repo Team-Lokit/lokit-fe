@@ -72,9 +72,12 @@ const InfoGroup = styled.div`
   display: flex;
   align-items: center;
   gap: 8px;
+  /* 내용이 길면 닉네임이 줄어들며 말줄임되도록 (기본 min-width: auto면 줄어들지 않는다) */
+  min-width: 0;
 `;
 
 const Nickname = styled.span`
+  min-width: 0;
   ${({ theme }) => theme.typography.body16Medium};
   color: ${({ theme }) => theme.colors.grayScale[100]};
   overflow: hidden;
@@ -84,6 +87,7 @@ const Nickname = styled.span`
 
 const DdayBadge = styled.div`
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   gap: 6px;
   padding: 2px 8px;
