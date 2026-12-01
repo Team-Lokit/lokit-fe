@@ -32,6 +32,7 @@ const ReactionPicker = ({ onSelect, onClose }: ReactionPickerProps) => {
         <S.PickerWrapper>
           <EmojiPicker
             open
+            autoFocusSearch={false}
             theme={Theme.DARK}
             emojiData={koEmojiData}
             searchPlaceHolder="검색"
