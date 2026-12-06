@@ -7,6 +7,7 @@ import type { MapRef } from 'react-map-gl/mapbox';
 import { AnimatePresence } from 'framer-motion';
 import 'mapbox-gl/dist/mapbox-gl.css';
 import { LocationState, MapPin } from '@/types/map.type';
+import { MAP_MAX_BOUNDS } from '@/constants/map';
 import * as S from './MapView.styels';
 import ImagePin from '../image/ImagePin';
 import RegionPhotoLayer from './regionPhotoLayer/RegionPhotoLayer';
@@ -80,12 +81,9 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
             longitude: locationState.longitude,
             zoom: locationState.zoom,
           }}
-          maxBounds={[
-            [123, 20],
-            [133, 43],
-          ]}
+          maxBounds={MAP_MAX_BOUNDS}
           maxPitch={0}
-          // 지구본 투영이면 영역(SVG)이 경계와 어긋나므로 평면 지도로 고정
+          // 지구본 투영이면 영역(SVG)이 경계와 어긋나고 maxBounds가 중심점만 제한하므로 평면 지도로 고정
           projection="mercator"
           onClick={handleRegionClick}
           onMove={(evt) => {
