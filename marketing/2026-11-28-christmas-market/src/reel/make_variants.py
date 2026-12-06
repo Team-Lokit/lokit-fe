@@ -12,6 +12,7 @@ import os
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 HOOK = '딱 4일 여는 곳도 있어요'
+BENEFITS = [('사진만 올리면', ' 찍은 곳이 지도에 자동으로'), ('갤러리에 묻히지 않고', ' 우리 지도에 쌓여요'), ('연인과 둘만', ' 보는 지도')]
 
 
 def sub(s, a, b):
@@ -72,6 +73,14 @@ def reels(s):
             'rgba(15,16,20,.95) 0%, rgba(15,16,20,.6) 18%, rgba(15,16,20,0) 29%')
     s = sub(s, '<h2>올겨울 데이트 코스,<span class="g">저장해두고 꺼내보세요</span></h2>',
             '<h2>같이 갈 사람한테<span class="g">‘여기 가자’ 보내보세요</span></h2>')
+    # 첫 화면: 유저가 얻는 것(데이트 장소 고민 해결)부터
+    s = sub(s, '<div class="eyebrow">2026 겨울 데이트 지도</div>', '<div class="eyebrow">2026 서울 크리스마스 마켓 5곳</div>')
+    s = sub(s, f'<span>서울 크리스마스 마켓 5곳</span><span class="g">{HOOK}</span>',
+            '<span>크리스마스 데이트</span><span class="g">어디 갈지 고민 끝</span>')
+    # 엔딩: 로킷이 주는 혜택
+    s = sub(s, '<p>함께 다녀온 곳이 지도 위에 쌓여요<br>크리스마스 마켓에서 올겨울 첫 기록을 남겨보세요</p>',
+            '<p class="ben">' + '<br>'.join(f'<span>✓</span> <b>{a}</b>{b}' for a, b in BENEFITS) + '</p>')
+    s = sub(s, '.end h2 em {', '.end p.ben { line-height: 1.75; font-size: 38px; text-align: left; }\n.end p.ben b { color: #F2F2F3; font-weight: 700; }\n.end p.ben span { color: #6EEAE4; font-weight: 700; }\n.end h2 em {')
     return s
 
 

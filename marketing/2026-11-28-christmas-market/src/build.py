@@ -179,6 +179,11 @@ def bokeh(seed, palette, smin=4, smax=16, n=26):
     return ', '.join(layers)
 
 
+def real_photo(key):
+    """reel/photos/<key>.jpg 를 CSS 배경으로. 사진 출처는 README '사진 출처' 참고."""
+    return f"url('reel/photos/{key}.jpg') center/cover no-repeat"
+
+
 WARM = ['255,196,110', '255,170,80', '255,224,170', '240,110,80', '255,140,90']
 TREE = ['255,206,120', '120,200,140', '255,120,100', '255,230,180']
 COOL = ['255,220,160', '170,210,255', '255,190,120', '230,240,255']
@@ -268,7 +273,7 @@ def seoul_map(sw, sh, vw, labels=True, center=(127.018, 37.551), top_clear=40, b
     _, t = map_svg(cx, cy, vw, sw, sh, 21)
     regs, boxes = '', []
     for m in MARKETS:
-        h, b = region_photo(SGG[m['code']], t, bokeh(m['seed'], m['pal'], 2, 7, 60), m['name'] if labels else None, lpos=m.get('lpos', 'bottom'))
+        h, b = region_photo(SGG[m['code']], t, real_photo(m['key']), m['name'] if labels else None, lpos=m.get('lpos', 'bottom'))
         regs += h; boxes.append(b)
     inner, t = map_svg(cx, cy, vw, sw, sh, 21, hide=boxes, top_clear=top_clear, bottom_clear=bottom_clear)
     return inner + regs
@@ -279,8 +284,8 @@ slides.append(f'''
 <section class="slide bleed">
   <div class="fullmap">{seoul_map(1080, 1350, 32, center=(127.03, 37.487), top_clear=60, bottom_clear=520)}</div>
   <div class="bshade"></div>
-  <div class="btext"><div class="be">2026 겨울 데이트 지도</div>
-    <h1><span>서울 크리스마스 마켓 5곳,</span><span class="g">기간·예약 한눈에 정리</span></h1></div>
+  <div class="btext"><div class="be">2026 서울 크리스마스 마켓 5곳</div>
+    <h1><span>크리스마스 데이트 어디 갈지,</span><span class="g">이 한 장으로 끝</span></h1></div>
 </section>''')
 
 # 2~6. 마켓
@@ -296,7 +301,7 @@ for i, m in enumerate(MARKETS, 1):
     kk = min(500 / rw, 300 / rh)
     vwk = CW / kk
     _, t = map_svg(rx, ry + 22 / kk, vwk, CW, sh, 24)
-    regs, box = region_photo(g, t, bokeh(m['seed'], m['pal'], 1, 4, 80), m['name'], stroke=3.6)
+    regs, box = region_photo(g, t, real_photo(m['key']), m['name'], stroke=3.6)
     inner, t = map_svg(rx, ry + 22 / kk, vwk, CW, sh, 24, hide=[box], top_clear=70)
     inner += regs
     rows = ''.join(f'<div class="row"><span class="k">{a}</span><span class="v">{b}</span></div>' for a, b in m['rows'])
@@ -308,13 +313,16 @@ for i, m in enumerate(MARKETS, 1):
   {mapcard(inner, 750, sh, loc=NAMES[m['code']])}
 </section>''')
 
-# 7. 마지막 장: 여기서만 앱 홍보
+# 7. 마지막 장: 여기서만 앱 홍보 (로킷이 주는 혜택)
+BENEFIT_ROWS = [('사진만 올리면', ' 찍은 곳이 지도에 자동으로'), ('갤러리에 묻히지 않고', ' 우리 지도에 쌓여요'), ('연인과 둘만', ' 보는 지도')]
+CHECK = '<svg viewBox="0 0 24 24" width="30" height="30"><circle cx="12" cy="12" r="11" fill="rgba(110,234,228,.16)"/><path d="M7 12.5l3.2 3L17 9" fill="none" stroke="#6EEAE4" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+BENEFITS = ''.join(f'<li>{CHECK}<span><b>{a}</b>{b}</span></li>' for a, b in BENEFIT_ROWS)
 slides.append(f'''
 <section class="slide cta2"><div class="snow">{snow(40, 50)}</div>
   <div class="appicon">{L_ICON}</div>
   <h1 class="one"><span>둘만의 커플지도, <em class="g">로킷</em></span></h1>
-  <p class="desc">함께 다녀온 곳이 지도 위에 쌓여요<br>크리스마스 마켓에서 올겨울 첫 기록을 남겨보세요</p>
-  {phone(seoul_map(SW, 850, 33, labels=False, center=(127.03, 37.536), top_clear=150, bottom_clear=200), 520, 890)}
+  <ul class="benefits">{BENEFITS}</ul>
+  {phone(seoul_map(SW, 850, 33, labels=False, center=(127.03, 37.536), top_clear=150, bottom_clear=200), 600, 890)}
   <div class="dl">프로필 링크에서 다운로드 가능해요 · iOS</div>
 </section>''')
 

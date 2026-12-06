@@ -53,6 +53,18 @@ python3 render.py blog      # output/blog/jamsil.html + 사진 (네이버 블로
 | thumb-jamsil.png | 대표사진(검색 썸네일), 1:1 | 직접 제작 (`src/blog_thumb.py` → `output/blog/`), 배경은 lotte-tower-night.jpg | |
 | lokit-app-jamsil.png | 로킷 앱 화면 예시 (송파구에 회전목마 사진) | 직접 제작 (`src/blog_app.py` → `output/blog/`), 지도 속 사진은 carousel.jpg | |
 
+### 캐러셀·릴스 지도 속 사진 (`src/reel/photos/`, 2026-12-06 교체)
+
+모두 CC0(표기 의무 없음)입니다. 지도의 구역 모양으로 잘라 넣는 분위기 사진이고, 각 마켓 현장 사진이 아닙니다. 신세계 칸만 서울 사진이고 나머지는 해외 마켓 사진입니다. 쇼츠는 이미 올렸으므로 교체 전 사진(보케 그래픽)으로 렌더한 그대로 둡니다.
+
+| 파일            | 내용                                  | 작가 · 라이선스                | 원본                                                                                                                         |
+| --------------- | ------------------------------------- | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| gwanghwamun.jpg | 베를린 슐로스플라츠 크리스마스 마켓   | Leonhard Lenz · CC0            | [Commons](https://commons.wikimedia.org/wiki/File:Christmas_market_Schlo%C3%9Fplatz_Berlin-Mitte_at_night_2025-12-12_08.jpg) |
+| shinsegae.jpg   | 서울의 크리스마스 장식 가게           | Daderot · CC0                  | [Commons](https://commons.wikimedia.org/wiki/File:Christmas_ornaments_in_Seoul,_South_Korea_-_DSC00723.JPG)                  |
+| jamsil.jpg      | 프랑크푸르트 크리스마스 마켓 회전목마 | Daderot · CC0                  | [Commons](https://commons.wikimedia.org/wiki/File:Christmas_market_carousel_-_Frankfurt_am_Main,_Germany_-_DSC04167.jpg)     |
+| thehyundai.jpg  | 크리스마스트리 조명                   | photos-public-domain.com · CC0 | [Commons](https://commons.wikimedia.org/wiki/File:White_Christmas_Tree_Lights_at_Night.jpg)                                  |
+| hangang.jpg     | 베를린 알렉산더플라츠 크리스마스 마켓 | Leonhard Lenz · CC0            | [Commons](https://commons.wikimedia.org/wiki/File:Christmas_market_Alexanderplatz_Berlin-Mitte_at_night_2025-12-12_03.jpg)   |
+
 - 잠실 마켓 현장 사진은 저작권 프리 사진이 없어서, 잠실 마켓 테마(19세기 영국)와 맞는 해외 사진을 참고 이미지로 씁니다. 타임 쇼·라이브 스테이지는 맞는 사진이 없어 사진 없이 둡니다.
 - 해외 사진은 잠실 사진처럼 보이지 않게 "참고 이미지"라고 밝힙니다.
 
