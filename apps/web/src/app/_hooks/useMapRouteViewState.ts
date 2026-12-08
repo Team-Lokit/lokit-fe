@@ -9,7 +9,6 @@ interface UseMapRouteViewStateReturn {
   viewState: LocationState;
   mapViewRef: React.RefObject<MapViewHandle | null>;
   handleViewStateChange: (newViewState: LocationState) => void;
-  handleGoToCurrentLocation: () => void;
 }
 
 /**
@@ -46,11 +45,6 @@ export const useMapRouteViewState = (): UseMapRouteViewStateReturn => {
     }, 500);
   }, []);
 
-  // 현재 위치로 이동
-  const handleGoToCurrentLocation = useCallback(() => {
-    mapViewRef.current?.goToCurrentLocation();
-  }, []);
-
   // 컴포넌트 언마운트 시 타이머 정리
   useEffect(() => {
     return () => {
@@ -64,6 +58,5 @@ export const useMapRouteViewState = (): UseMapRouteViewStateReturn => {
     viewState,
     mapViewRef,
     handleViewStateChange,
-    handleGoToCurrentLocation,
   };
 };

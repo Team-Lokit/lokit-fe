@@ -7,7 +7,6 @@ import ViewSwitcher, { type ViewType } from '@/components/viewSwitcher/ViewSwitc
 import FloatingButton from '@/components/buttons/floatingButton/FloatingButton';
 import CircleButton from '@/components/buttons/circleButton/CircleButton';
 import MapView from '@/components/map/MapView';
-import CrossHairIcon from '@/assets/images/crossHair.svg';
 import AddIcon from '@/assets/images/add.svg';
 import { ExploreHeader } from '@/components/header';
 import HomeEmptyState from '@/components/common/homeEmptyState/HomeEmptyState';
@@ -85,9 +84,6 @@ function HomeMapViewEmpty() {
       <ActionArea>
         <CircleButton onClick={fn()} aria-label="추가">
           <AddIcon />
-        </CircleButton>
-        <CircleButton onClick={fn()} aria-label="현재 위치로 이동">
-          <CrossHairIcon />
         </CircleButton>
       </ActionArea>
 
@@ -182,9 +178,6 @@ function HomeMapViewWithPhotos() {
       <ActionArea>
         <CircleButton onClick={fn()} aria-label="추가">
           <AddIcon />
-        </CircleButton>
-        <CircleButton onClick={fn()} aria-label="현재 위치로 이동">
-          <CrossHairIcon />
         </CircleButton>
       </ActionArea>
 

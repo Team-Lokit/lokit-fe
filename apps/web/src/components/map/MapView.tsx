@@ -1,8 +1,7 @@
 'use client';
 
 import React, { useRef, forwardRef, useImperativeHandle, useEffect } from 'react';
-import { Map, GeolocateControl, Marker } from 'react-map-gl/mapbox';
-import type { GeolocateControl as GeolocateControlInstance } from 'mapbox-gl';
+import { Map, Marker } from 'react-map-gl/mapbox';
 import type { MapRef } from 'react-map-gl/mapbox';
 import { AnimatePresence } from 'framer-motion';
 import 'mapbox-gl/dist/mapbox-gl.css';
@@ -20,7 +19,6 @@ interface MapViewProps {
 }
 
 export interface MapViewHandle {
-  goToCurrentLocation: () => void;
   flyTo: (options: { longitude: number; latitude: number; zoom: number }) => void;
 }
 
@@ -28,18 +26,12 @@ const FLY_TO_DURATION = 1000;
 
 const MapView = forwardRef<MapViewHandle, MapViewProps>(
   ({ locationState, pins, onPinClick, onViewStateChange }, ref) => {
-    const geolocateControlRef = useRef<GeolocateControlInstance>(null);
     const mapRef = useRef<MapRef>(null);
     const isProgrammaticMoveRef = useRef(false);
 
     useImperativeHandle(
       ref,
       () => ({
-        goToCurrentLocation: () => {
-          if (geolocateControlRef.current) {
-            geolocateControlRef.current.trigger();
-          }
-        },
         flyTo: (options) => {
           if (mapRef.current) {
             isProgrammaticMoveRef.current = true;
@@ -102,14 +94,6 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
           }}
           mapStyle="mapbox://styles/lokit1220/cmlw1c5hh004w01sqblp751wd"
         >
-          <GeolocateControl
-            ref={geolocateControlRef}
-            positionOptions={{ enableHighAccuracy: true }}
-            trackUserLocation={true}
-            showUserLocation={true}
-            position="bottom-right"
-            style={{ display: 'none' }}
-          />
           <RegionPhotoLayer regions={regionPhotos} />
           <AnimatePresence mode="sync">
             {pinPhotos.map((pin) => (
