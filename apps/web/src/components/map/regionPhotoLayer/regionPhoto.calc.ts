@@ -44,6 +44,19 @@ export const partitionMapPins = (
   return { regionEntries, pinPhotos };
 };
 
+/**
+ * 영역 위에 표시할 지역명과 위치
+ * 바탕 지도 지명과 같은 이름·위치를 쓰도록 경계 데이터(name, lx/ly)를 우선하고,
+ * 경계 데이터에 없으면 서버 응답(regionName, 대표점)을 쓴다.
+ */
+export const getRegionLabel = ({
+  pin,
+  region,
+}: RegionPinEntry): { label?: string; labelLngLat: [number, number] } => ({
+  label: region.name ?? pin.regionName,
+  labelLngLat: region.labelLngLat ?? [pin.longitude, pin.latitude],
+});
+
 /** 경위도 좌표가 속한 영역의 지도 항목 */
 export const findPinAtLngLat = (
   entries: RegionPinEntry[],

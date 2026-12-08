@@ -98,7 +98,9 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
           // 바탕 지도 지명을 앱 폰트(Pretendard)로 그린다
           localFontFamily={pretendard.style.fontFamily}
         >
-          <RegionBaseLayer />
+          <RegionBaseLayer
+            hiddenLabelCodes={regionPhotos.map(({ region }) => region.code)}
+          />
           <RegionPhotoLayer regions={regionPhotos} />
           <AnimatePresence mode="sync">
             {pinPhotos.map((pin) => (

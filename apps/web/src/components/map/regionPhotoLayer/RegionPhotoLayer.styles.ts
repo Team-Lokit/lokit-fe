@@ -37,6 +37,23 @@ export const OutlineHalo = styled.path`
   animation: ${fadeIn} 0.25s ease-out;
 `;
 
+/** 영역 위 지역명. 위치(transform)는 RegionPhotoLayer 에서 지도 이동마다 갱신한다 */
+export const Label = styled.span`
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  ${({ theme }) => theme.typography.caption11Bold};
+  color: ${({ theme }) => theme.colors.grayScale[0]};
+  white-space: nowrap;
+  text-align: center;
+  /* TODO: 디자인 확인 후 수정. 시안이 단계마다 다름 (시도: center 0 0 6px rgba(0, 0, 0, 0.5) / 시군구·읍면동: 0 1px 3px rgba(0, 0, 0, 0.9)) */
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+  pointer-events: none;
+  user-select: none;
+  animation: ${fadeIn} 0.25s ease-out;
+`;
+
 export const Outline = styled.path`
   fill: none;
   stroke: #ffffff;

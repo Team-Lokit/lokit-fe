@@ -1,5 +1,6 @@
 import {
   findPinAtLngLat,
+  getRegionLabel,
   partitionMapPins,
 } from '@/components/map/regionPhotoLayer/regionPhoto.calc';
 import {
@@ -64,6 +65,47 @@ describe('지도 항목을 영역 / 핀으로 나누기', () => {
 
   it('개별 사진과 경계 데이터에 없는 클러스터는 핀으로 표시하고, 경계 파일을 받는 중인 클러스터는 잠시 숨긴다', () => {
     expect(pinPhotos).toEqual([unknown, photo]);
+  });
+});
+
+describe('영역 지역명', () => {
+  const named = projectRegionFeature({
+    type: 'Feature',
+    properties: { code: '41', name: '경기', lx: 127.05, ly: 37.05 },
+    geometry: {
+      type: 'Polygon',
+      coordinates: [
+        [
+          [127, 37],
+          [127.1, 37],
+          [127.1, 37.1],
+          [127, 37.1],
+          [127, 37],
+        ],
+      ],
+    },
+  })!;
+  const gyeonggi = pin({
+    clusterId: 'sd_41',
+    regionLevel: 'sido',
+    regionCode: '41',
+    regionName: '경기도',
+    longitude: 127.02,
+    latitude: 37.02,
+  });
+
+  it('바탕 지도 지명과 같도록 경계 데이터의 이름·라벨 위치를 쓴다', () => {
+    expect(getRegionLabel({ pin: gyeonggi, region: named })).toEqual({
+      label: '경기',
+      labelLngLat: [127.05, 37.05],
+    });
+  });
+
+  it('경계 데이터에 이름·라벨 위치가 없으면 서버 이름과 대표점을 쓴다', () => {
+    expect(getRegionLabel({ pin: gyeonggi, region: square('41', 127, 37) })).toEqual({
+      label: '경기도',
+      labelLngLat: [127.02, 37.02],
+    });
   });
 });
 
