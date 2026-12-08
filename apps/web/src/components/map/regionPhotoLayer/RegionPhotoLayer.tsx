@@ -115,16 +115,6 @@ const RegionPhotoLayer = ({ regions }: RegionPhotoLayerProps) => {
                   preserveAspectRatio="xMidYMid slice"
                 />
               </S.RegionGroup>
-              <S.OutlineHalo
-                d={region.path}
-                fillRule="evenodd"
-                vectorEffect="non-scaling-stroke"
-              />
-              <S.Outline
-                d={region.path}
-                fillRule="evenodd"
-                vectorEffect="non-scaling-stroke"
-              />
             </g>
           );
         })}
