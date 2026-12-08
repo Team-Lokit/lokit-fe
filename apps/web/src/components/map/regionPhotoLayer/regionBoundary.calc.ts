@@ -11,7 +11,15 @@ export type RegionGeometry =
 
 export interface RegionFeature {
   type: 'Feature';
-  properties: { code: string };
+  properties: {
+    code: string;
+    /** 지도 라벨용 이름 (시·도는 약칭) */
+    name?: string;
+    /** 라벨 위치 경도 (경계 안쪽 점) */
+    lx?: number;
+    /** 라벨 위치 위도 (경계 안쪽 점) */
+    ly?: number;
+  };
   geometry: RegionGeometry;
 }
 

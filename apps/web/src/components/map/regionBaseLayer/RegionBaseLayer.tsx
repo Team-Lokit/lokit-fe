@@ -1,0 +1,114 @@
+'use client';
+
+import { useMemo } from 'react';
+import { Layer, Source } from 'react-map-gl/mapbox';
+import { MAP_BASE_STYLE, MAP_REGION_CONFIG } from '@/constants/map';
+import type { RegionLevel } from '@/types/map.type';
+import type { RegionFeatureCollection } from '../regionPhotoLayer/regionBoundary.calc';
+import { toRegionLabelCollection } from './regionBaseLayer.calc';
+import { useRegionBaseData } from './useRegionBaseData';
+import {
+  REGION_BASE_LAYER_PREFIX,
+  useSimplifiedBaseStyle,
+} from './useSimplifiedBaseStyle';
+
+/** 구역 단위별로 보이는 줌 범위 (Mapbox 레이어 minzoom/maxzoom) */
+const LEVEL_ZOOM_RANGE: Record<RegionLevel, { minzoom?: number; maxzoom?: number }> = {
+  sido: { maxzoom: MAP_REGION_CONFIG.LEVEL_MIN_ZOOM.sgg },
+  sgg: {
+    minzoom: MAP_REGION_CONFIG.LEVEL_MIN_ZOOM.sgg,
+    maxzoom: MAP_REGION_CONFIG.LEVEL_MIN_ZOOM.emd,
+  },
+  emd: { minzoom: MAP_REGION_CONFIG.LEVEL_MIN_ZOOM.emd },
+};
+
+const LEVELS: RegionLevel[] = ['sido', 'sgg', 'emd'];
+
+/**
+ * 행정구역 면을 물 아래에 깔 단계 (강이 면 위로 보이도록)
+ * 시·도 단계는 줌이 낮아 Mapbox 바다 데이터에서 작은 섬(울릉도 등)이 빠지므로,
+ * 면을 물 위에 그려 섬이 가려지지 않게 한다. (이 줌에서는 강도 거의 보이지 않는다)
+ */
+const FILL_BELOW_WATER: Record<RegionLevel, boolean> = {
+  sido: false,
+  sgg: true,
+  emd: true,
+};
+
+interface LevelLayersProps {
+  level: RegionLevel;
+  collection: RegionFeatureCollection;
+  /** 행정구역 면을 이 레이어(물) 아래에 깐다 */
+  fillBeforeId?: string;
+}
+
+const LevelLayers = ({ level, collection, fillBeforeId }: LevelLayersProps) => {
+  const labels = useMemo(() => toRegionLabelCollection(collection), [collection]);
+  const id = `${REGION_BASE_LAYER_PREFIX}${level}`;
+  const zoomRange = LEVEL_ZOOM_RANGE[level];
+
+  return (
+    <>
+      <Source id={id} type="geojson" data={collection}>
+        <Layer
+          id={`${id}-fill`}
+          type="fill"
+          beforeId={fillBeforeId}
+          paint={{ 'fill-color': MAP_BASE_STYLE.REGION_FILL_COLOR }}
+          {...zoomRange}
+        />
+        <Layer
+          id={`${id}-line`}
+          type="line"
+          paint={{
+            'line-color': MAP_BASE_STYLE.REGION_LINE_COLOR,
+            'line-width': MAP_BASE_STYLE.REGION_LINE_WIDTH,
+          }}
+          layout={{ 'line-join': 'round' }}
+          {...zoomRange}
+        />
+      </Source>
+      <Source id={`${id}-label`} type="geojson" data={labels}>
+        <Layer
+          id={`${id}-label`}
+          type="symbol"
+          layout={{
+            'text-field': ['get', 'name'],
+            // 글자는 localFontFamily(Pretendard)로 그린다. 이름은 굵기 판별용
+            'text-font': ['Pretendard Bold'],
+            'text-size': MAP_BASE_STYLE.LABEL_SIZE,
+            'text-letter-spacing': -0.02,
+          }}
+          paint={{ 'text-color': MAP_BASE_STYLE.LABEL_COLOR }}
+          {...zoomRange}
+        />
+      </Source>
+    </>
+  );
+};
+
+/**
+ * 무채색 행정구역 바탕 지도
+ * Mapbox 기본 레이어를 정리하고, 현재 줌 단계의 행정구역 면·경계선·지명을 경계 데이터로 그린다.
+ */
+const RegionBaseLayer = () => {
+  const { ready, waterLayerId } = useSimplifiedBaseStyle();
+  const collections = useRegionBaseData();
+
+  if (!ready) return null;
+
+  return (
+    <>
+      {LEVELS.map((level) => (
+        <LevelLayers
+          key={level}
+          level={level}
+          collection={collections[level]}
+          fillBeforeId={FILL_BELOW_WATER[level] ? waterLayerId : undefined}
+        />
+      ))}
+    </>
+  );
+};
+
+export default RegionBaseLayer;

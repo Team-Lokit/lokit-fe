@@ -1,3 +1,5 @@
+import { colors } from '@/theme/colors';
+
 /**
  * 지도 클러스터링 설정 상수
  */
@@ -50,4 +52,28 @@ export const MAP_REGION_CONFIG = {
     sgg: '/geo/sgg.json',
     emd: (sidoCode: string) => `/geo/emd/${sidoCode}.json`,
   },
+  /** 구역 단위가 바뀌는 줌 (백엔드 기준과 동일) */
+  LEVEL_MIN_ZOOM: {
+    sgg: 8,
+    emd: 12,
+  },
+} as const;
+
+/**
+ * 바탕 지도 (무채색 행정구역 지도) 스타일
+ * Mapbox 기본 레이어는 배경·물만 남기고, 행정구역 경계·지명은 public/geo 경계 데이터로 그린다.
+ */
+export const MAP_BASE_STYLE = {
+  /** 바다·강 */
+  WATER_COLOR: '#000000',
+  /** 우리 경계 데이터 밖의 땅 (북한, 주변국) */
+  CONTEXT_LAND_COLOR: '#202126',
+  /** 행정구역 (현재 줌 단계 구역) */
+  REGION_FILL_COLOR: '#2C2D33',
+  /** 행정구역 경계선 */
+  REGION_LINE_COLOR: '#18191D',
+  REGION_LINE_WIDTH: 1,
+  /** 행정구역 이름 (caption-11-bold, Grayscale/600) */
+  LABEL_COLOR: colors.grayScale[600],
+  LABEL_SIZE: 11,
 } as const;
