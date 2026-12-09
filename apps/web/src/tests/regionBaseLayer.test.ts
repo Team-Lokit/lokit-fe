@@ -2,6 +2,7 @@ import {
   getRegionLevelByZoom,
   getVisibleSidoCodes,
   mergeRegionCollections,
+  toLabelPointCollection,
   toRegionLabelCollection,
 } from '@/components/map/regionBaseLayer/regionBaseLayer.calc';
 import type { RegionFeatureCollection } from '@/components/map/regionPhotoLayer/regionBoundary.calc';
@@ -47,6 +48,19 @@ describe('지명 포인트', () => {
         type: 'Feature',
         properties: { code: '41', name: '경기' },
         geometry: { type: 'Point', coordinates: [127.05, 37.05] },
+      },
+    ]);
+  });
+
+  it('따로 정한 지명(시·도 단계 섬 이름 등)도 같은 모양의 포인트로 만든다', () => {
+    expect(
+      toLabelPointCollection([{ code: '47940', name: '울릉도', lx: 130.85, ly: 37.49 }])
+        .features,
+    ).toEqual([
+      {
+        type: 'Feature',
+        properties: { code: '47940', name: '울릉도' },
+        geometry: { type: 'Point', coordinates: [130.85, 37.49] },
       },
     ]);
   });
