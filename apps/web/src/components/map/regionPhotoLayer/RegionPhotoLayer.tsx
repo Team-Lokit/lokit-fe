@@ -16,6 +16,10 @@ export interface RegionPhoto {
   key: string;
   region: ProjectedRegion;
   imageUrl: string;
+  /** 영역 위에 표시할 지역명 */
+  label?: string;
+  /** 지역명 위치 [경도, 위도] */
+  labelLngLat: [number, number];
 }
 
 interface RegionPhotoLayerProps {
@@ -27,12 +31,14 @@ interface RegionPhotoLayerProps {
  *
  * - 지도 캔버스 컨테이너 안에 SVG 를 올리고, 구역마다 clipPath 로 경계 모양을 만든다.
  * - 지도가 움직일 때마다 React 렌더 없이 구역별 transform 만 갱신해서 경계를 따라가게 한다.
+ * - 지역명은 확대·축소에 따라 글자 크기가 바뀌지 않도록 SVG 밖 HTML 로 그리고 위치만 갱신한다.
  * - 클릭 판정은 MapView 에서 경위도 기준으로 처리한다.
  */
 const RegionPhotoLayer = ({ regions }: RegionPhotoLayerProps) => {
   const { current: mapRef } = useMap();
   const idPrefix = useId().replace(/:/g, '');
   const groupRefs = useRef(new Map<string, SVGGElement>());
+  const labelRefs = useRef(new Map<string, HTMLSpanElement>());
   const regionsRef = useRef(regions);
 
   const updateTransforms = useCallback(() => {
@@ -45,10 +51,16 @@ const RegionPhotoLayer = ({ regions }: RegionPhotoLayerProps) => {
       lngLatToWorld(center.lng, center.lat),
     );
 
-    regionsRef.current.forEach(({ key, region }) => {
+    regionsRef.current.forEach(({ key, region, labelLngLat }) => {
       groupRefs.current
         .get(key)
         ?.setAttribute('transform', toRegionTransform(worldToScreen, region.origin));
+
+      const label = labelRefs.current.get(key);
+      if (label) {
+        const { x, y } = map.project(labelLngLat);
+        label.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%)`;
+      }
     });
   }, [mapRef]);
 
@@ -74,38 +86,54 @@ const RegionPhotoLayer = ({ regions }: RegionPhotoLayerProps) => {
   if (!container || regions.length === 0) return null;
 
   return createPortal(
-    <S.Svg aria-hidden>
-      {regions.map(({ key, region, imageUrl }, index) => {
-        const clipId = `${idPrefix}-region-${index}`;
-        const { x, y, width, height } = region.imageRect;
-        return (
-          <g
+    <>
+      <S.Svg aria-hidden>
+        {regions.map(({ key, region, imageUrl }, index) => {
+          const clipId = `${idPrefix}-region-${index}`;
+          const { x, y, width, height } = region.imageRect;
+          return (
+            <g
+              key={key}
+              ref={(element) => {
+                if (element) groupRefs.current.set(key, element);
+                else groupRefs.current.delete(key);
+              }}
+            >
+              <defs>
+                <clipPath id={clipId} clipPathUnits="userSpaceOnUse">
+                  <path d={region.path} clipRule="evenodd" />
+                </clipPath>
+              </defs>
+              <S.RegionGroup clipPath={`url(#${clipId})`}>
+                <S.Placeholder d={region.path} fillRule="evenodd" />
+                <image
+                  href={imageUrl}
+                  x={x}
+                  y={y}
+                  width={width}
+                  height={height}
+                  preserveAspectRatio="xMidYMid slice"
+                />
+              </S.RegionGroup>
+            </g>
+          );
+        })}
+      </S.Svg>
+      {/* 라벨끼리 겹쳐도 사진 위에 오도록 모든 영역 다음에 그린다 */}
+      {regions.map(({ key, label }) =>
+        label ? (
+          <S.Label
             key={key}
             ref={(element) => {
-              if (element) groupRefs.current.set(key, element);
-              else groupRefs.current.delete(key);
+              if (element) labelRefs.current.set(key, element);
+              else labelRefs.current.delete(key);
             }}
           >
-            <defs>
-              <clipPath id={clipId} clipPathUnits="userSpaceOnUse">
-                <path d={region.path} clipRule="evenodd" />
-              </clipPath>
-            </defs>
-            <S.RegionGroup clipPath={`url(#${clipId})`}>
-              <S.Placeholder d={region.path} fillRule="evenodd" />
-              <image
-                href={imageUrl}
-                x={x}
-                y={y}
-                width={width}
-                height={height}
-                preserveAspectRatio="xMidYMid slice"
-              />
-            </S.RegionGroup>
-          </g>
-        );
-      })}
-    </S.Svg>,
+            {label}
+          </S.Label>
+        ) : null,
+      )}
+    </>,
     container,
   );
 };

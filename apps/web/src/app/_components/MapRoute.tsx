@@ -15,8 +15,6 @@ import PhotoGridContainer from '@/components/photoGridContainer/PhotoGridContain
 import PhotoGridItem from '@/components/photoGridItem/PhotoGridItem';
 import CalendarView from './CalendarView';
 import HomeEmptyState from '@/components/common/homeEmptyState/HomeEmptyState';
-import CrossHairIcon from '@/assets/images/crossHair.svg';
-import CircleButton from '@/components/buttons/circleButton/CircleButton';
 import AddIcon from '@/assets/images/add.svg';
 import MenuButton from '@/components/buttons/menuButton/MenuButton';
 import TextButton from '@/components/buttons/textButton/TextButton';
@@ -84,8 +82,7 @@ export default function MapRoute() {
   const { data: myPageData, isPending: isMyPagePending } = useGetMyPage();
 
   // 상태 관리
-  const { viewState, mapViewRef, handleViewStateChange, handleGoToCurrentLocation } =
-    useMapRouteViewState();
+  const { viewState, mapViewRef, handleViewStateChange } = useMapRouteViewState();
 
   const { viewContext, setViewContext, selectedAlbumId } = useMapRouteViewContext();
 
@@ -457,10 +454,6 @@ export default function MapRoute() {
             textAlign="left"
           />
         </MenuButton>
-
-        <CircleButton aria-label="현재 위치로 이동" onClick={handleGoToCurrentLocation}>
-          <CrossHairIcon />
-        </CircleButton>
       </S.ActionColumn>
 
       {activeView && activeView !== VIEW_TYPE.CALENDAR && (

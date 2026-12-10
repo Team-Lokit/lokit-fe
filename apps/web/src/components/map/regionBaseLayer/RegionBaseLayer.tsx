@@ -2,7 +2,7 @@
 
 import { useMemo } from 'react';
 import { Layer, Source } from 'react-map-gl/mapbox';
-import type { SymbolLayerSpecification } from 'mapbox-gl';
+import type { FilterSpecification, SymbolLayerSpecification } from 'mapbox-gl';
 import { MAP_BASE_STYLE, MAP_REGION_CONFIG } from '@/constants/map';
 import type { RegionLevel } from '@/types/map.type';
 import type { RegionFeatureCollection } from '../regionPhotoLayer/regionBoundary.calc';
@@ -41,6 +41,8 @@ interface LevelLayersProps {
   collection: RegionFeatureCollection;
   /** 행정구역 면을 이 레이어(물) 아래에 깐다 */
   fillBeforeId?: string;
+  /** 지명 필터 (사진 영역 구역 제외) */
+  labelFilter: FilterSpecification;
 }
 
 /** 지명 글자 스타일 */
@@ -56,7 +58,12 @@ const LABEL_PAINT = {
   'text-color': MAP_BASE_STYLE.LABEL_COLOR,
 } satisfies SymbolLayerSpecification['paint'];
 
-const LevelLayers = ({ level, collection, fillBeforeId }: LevelLayersProps) => {
+const LevelLayers = ({
+  level,
+  collection,
+  fillBeforeId,
+  labelFilter,
+}: LevelLayersProps) => {
   const labels = useMemo(() => toRegionLabelCollection(collection), [collection]);
   const id = `${REGION_BASE_LAYER_PREFIX}${level}`;
   const zoomRange = LEVEL_ZOOM_RANGE[level];
@@ -86,6 +93,7 @@ const LevelLayers = ({ level, collection, fillBeforeId }: LevelLayersProps) => {
         <Layer
           id={`${id}-label`}
           type="symbol"
+          filter={labelFilter}
           layout={LABEL_LAYOUT}
           paint={LABEL_PAINT}
           {...zoomRange}
@@ -114,13 +122,35 @@ const SidoIslandLabels = () => (
   </Source>
 );
 
+interface RegionBaseLayerProps {
+  /**
+   * 지명을 그리지 않을 구역 코드 (사진 영역)
+   * 사진 영역 위에는 같은 이름을 흰 글씨로 따로 그리므로 바탕 지명은 숨긴다.
+   */
+  hiddenLabelCodes?: string[];
+}
+
 /**
  * 무채색 행정구역 바탕 지도
  * Mapbox 기본 레이어를 정리하고, 현재 줌 단계의 행정구역 면·경계선·지명을 경계 데이터로 그린다.
  */
-const RegionBaseLayer = () => {
+const RegionBaseLayer = ({ hiddenLabelCodes = [] }: RegionBaseLayerProps) => {
   const { ready, waterLayerId } = useSimplifiedBaseStyle();
   const collections = useRegionBaseData();
+
+  // 구역 구성이 같으면 같은 필터를 유지해서 레이어 갱신을 줄인다
+  const hiddenLabelKey = [...hiddenLabelCodes].sort().join('|');
+  const labelFilter = useMemo<FilterSpecification>(
+    () => [
+      '!',
+      [
+        'in',
+        ['get', 'code'],
+        ['literal', hiddenLabelKey ? hiddenLabelKey.split('|') : []],
+      ],
+    ],
+    [hiddenLabelKey],
+  );
 
   if (!ready) return null;
 
@@ -132,6 +162,7 @@ const RegionBaseLayer = () => {
           level={level}
           collection={collections[level]}
           fillBeforeId={FILL_BELOW_WATER[level] ? waterLayerId : undefined}
+          labelFilter={labelFilter}
         />
       ))}
       <SidoIslandLabels />
