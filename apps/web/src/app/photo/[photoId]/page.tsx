@@ -1,10 +1,6 @@
 'use client';
 
-import CommentIcon from '@/assets/images/comment.svg';
-import Chip from '@/components/buttons/chip/Chip';
 import { usePendingPhotoDetail } from '@/hooks/usePendingPhotosViewModel';
-import AlbumSmallIcon from '@/assets/images/albumSmall.svg';
-import LocationArrowIcon from '@/assets/images/locationArrow.svg';
 import {
   getGetCommentsQueryOptions,
   getGetPhotoDetailQueryOptions,
@@ -13,12 +9,14 @@ import {
 } from '@repo/api-client';
 import { AnimatePresence } from 'framer-motion';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect } from 'react';
 import { useTrackPage } from '@/hooks/analytics/useTrackPage';
 import { useGoBackOrHome } from '@/hooks/useGoBackOrHome';
 import type { PhotoDetailSource } from '@/lib/analytics/events';
 import DeleteConfirmModal from './_components/DeleteConfirmModal';
 import PhotoEditOverlay from './_components/PhotoEditOverlay';
+import PhotoInfo from './_components/PhotoInfo/PhotoInfo';
+import PendingPhotoInfo from './_components/PhotoInfo/PendingPhotoInfo';
 
 const VALID_SOURCES: readonly PhotoDetailSource[] = [
   'home_map',
@@ -35,7 +33,6 @@ import {
   usePhotoSlider,
 } from './_hooks';
 import * as S from './page.styles';
-import { formatPhotoDate } from '@/app/photo/[photoId]/utils/formatPhotoDate';
 import PhotoHeader from '@/components/header/photo/PhotoHeader';
 import Menu from '@/components/menu/Menu';
 
@@ -98,7 +95,8 @@ export default function PhotoViewPage() {
     dateFromQuery,
   });
 
-  // 슬라이더에서 현재 선택된 사진의 상세 정보 조회
+  // 슬라이더에서 현재 선택된 사진의 상세 정보 조회 (헤더 메뉴의 수정 가능 여부 등)
+  // 하단 정보는 PhotoInfo가 같은 쿼리를 Suspense로 읽는다
   const currentPhotoIdForDetail = currentPhoto?.id ?? effectivePhotoId;
   const { data: displayPhotoDetail } = useGetPhotoDetail(currentPhotoIdForDetail, {
     query: {
@@ -126,10 +124,6 @@ export default function PhotoViewPage() {
     confirmDelete,
   } = usePhotoDelete();
 
-  const [isMemoExpanded, setIsMemoExpanded] = useState(false);
-  const [showMoreButton, setShowMoreButton] = useState(false);
-  const memoRef = useRef<HTMLParagraphElement>(null);
-
   // 표시할 데이터 결정 (pending vs server)
   const {
     photoUrl: resolvedPhotoUrl,
@@ -139,27 +133,18 @@ export default function PhotoViewPage() {
     displayPhotoId,
   } = resolveDisplayData({ photoDetail, currentPhoto, displayPhotoDetail });
 
-  const { data: commentsData } = useGetComments(displayPhotoId, {
+  // 댓글 수도 상세 조회와 함께 미리 받아 둔다 (PhotoInfo가 마운트된 뒤에 시작하면 늦어짐)
+  // PhotoInfo와 같은 캐시를 쓰도록 PhotoInfo에 넘기는 displayPhotoId로 조회한다
+  useGetComments(displayPhotoId, {
     query: {
       ...getGetCommentsQueryOptions(displayPhotoId),
       enabled: !isPendingMode && displayPhotoId > 0,
     },
   });
-  const commentCount = commentsData?.comments?.length ?? 0;
 
   const handleClickComments = () => {
     router.push(`/photo/${displayPhotoId}/comments`);
   };
-
-  // 메모가 2줄을 초과하는지 확인
-  useEffect(() => {
-    if (memoRef.current) {
-      const style = getComputedStyle(memoRef.current);
-      const lineHeight = parseInt(style.lineHeight) || parseInt(style.fontSize) * 1.2;
-      const height = memoRef.current.scrollHeight;
-      setShowMoreButton(height > lineHeight * 2);
-    }
-  }, [resolvedDescription]);
 
   const sourceParam = searchParams.get('source');
   const source: PhotoDetailSource = VALID_SOURCES.includes(
@@ -269,69 +254,20 @@ export default function PhotoViewPage() {
           </S.HeaderWrapper>
 
           <S.BottomOverlay>
-            <S.ContainerA>
-              {!isPendingMode && (
-                <S.UploaderInfo>
-                  <S.ProfileImage
-                    src={resolvedDetail?.uploaderProfileImageUrl}
-                    alt={resolvedDetail?.uploaderName || '프로필'}
-                  />
-                  <S.UploaderName>
-                    {resolvedDetail?.uploaderName || '알 수 없음'}
-                  </S.UploaderName>
-                </S.UploaderInfo>
-              )}
-              {resolvedDescription && (
-                <S.MemoWrapper>
-                  <S.Memo ref={memoRef} $isExpanded={isMemoExpanded}>
-                    {resolvedDescription}
-                  </S.Memo>
-                  {showMoreButton && !isMemoExpanded && (
-                    <S.MoreButton onClick={() => setIsMemoExpanded(true)}>
-                      더보기
-                    </S.MoreButton>
-                  )}
-                </S.MemoWrapper>
-              )}
-            </S.ContainerA>
-
-            <S.ContainerB>
-              <Chip text={formatPhotoDate(resolvedTakenAt)} size="small" />
-              {!isPendingMode && !!resolvedDetail?.address && (
-                <Chip
-                  text={resolvedDetail?.address}
-                  size="small"
-                  icon={
-                    <S.ChipIcon>
-                      <LocationArrowIcon width={12} height={12} />
-                    </S.ChipIcon>
-                  }
+            {isPendingMode ? (
+              <PendingPhotoInfo
+                description={resolvedDescription}
+                takenAt={resolvedTakenAt}
+              />
+            ) : (
+              displayPhotoId > 0 && (
+                <PhotoInfo
+                  photoId={displayPhotoId}
+                  takenAt={resolvedTakenAt}
+                  onClickComments={handleClickComments}
                 />
-              )}
-              {!isPendingMode && (
-                <Chip
-                  text={resolvedDetail?.albumName || '앨범 없음'}
-                  size="small"
-                  icon={
-                    <S.ChipIcon>
-                      <AlbumSmallIcon />
-                    </S.ChipIcon>
-                  }
-                />
-              )}
-              {!isPendingMode && (
-                <Chip
-                  text={`${commentCount}`}
-                  size="small"
-                  icon={
-                    <S.ChipIcon>
-                      <CommentIcon width={14} height={14} />
-                    </S.ChipIcon>
-                  }
-                  onClick={handleClickComments}
-                />
-              )}
-            </S.ContainerB>
+              )
+            )}
 
             {/* Pending: 진행률 바 */}
             {isPendingMode && isUploading && pendingPhoto && (
