@@ -9,6 +9,8 @@ import 'mapbox-gl/dist/mapbox-gl.css';
 import { LocationState, MapPin } from '@/types/map.type';
 import * as S from './MapView.styels';
 import ImagePin from '../image/ImagePin';
+import { pretendard } from '@/theme/font';
+import RegionBaseLayer from './regionBaseLayer/RegionBaseLayer';
 import RegionPhotoLayer from './regionPhotoLayer/RegionPhotoLayer';
 import { useRegionPhotos } from './regionPhotoLayer/useRegionPhotos';
 
@@ -101,6 +103,8 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
             isProgrammaticMoveRef.current = false;
           }}
           mapStyle="mapbox://styles/lokit1220/cmlw1c5hh004w01sqblp751wd"
+          // 바탕 지도 지명을 앱 폰트(Pretendard)로 그린다
+          localFontFamily={pretendard.style.fontFamily}
         >
           <GeolocateControl
             ref={geolocateControlRef}
@@ -110,6 +114,7 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
             position="bottom-right"
             style={{ display: 'none' }}
           />
+          <RegionBaseLayer />
           <RegionPhotoLayer regions={regionPhotos} />
           <AnimatePresence mode="sync">
             {pinPhotos.map((pin) => (
