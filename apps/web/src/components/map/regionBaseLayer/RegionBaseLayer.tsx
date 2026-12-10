@@ -2,11 +2,11 @@
 
 import { useMemo } from 'react';
 import { Layer, Source } from 'react-map-gl/mapbox';
-import type { FilterSpecification } from 'mapbox-gl';
+import type { FilterSpecification, SymbolLayerSpecification } from 'mapbox-gl';
 import { MAP_BASE_STYLE, MAP_REGION_CONFIG } from '@/constants/map';
 import type { RegionLevel } from '@/types/map.type';
 import type { RegionFeatureCollection } from '../regionPhotoLayer/regionBoundary.calc';
-import { toRegionLabelCollection } from './regionBaseLayer.calc';
+import { toLabelPointCollection, toRegionLabelCollection } from './regionBaseLayer.calc';
 import { useRegionBaseData } from './useRegionBaseData';
 import {
   REGION_BASE_LAYER_PREFIX,
@@ -45,6 +45,19 @@ interface LevelLayersProps {
   labelFilter: FilterSpecification;
 }
 
+/** 지명 글자 스타일 */
+const LABEL_LAYOUT = {
+  'text-field': ['get', 'name'],
+  // 글자는 localFontFamily(Pretendard)로 그린다. 이름은 굵기 판별용
+  'text-font': ['Pretendard Bold'],
+  'text-size': MAP_BASE_STYLE.LABEL_SIZE,
+  'text-letter-spacing': -0.02,
+} satisfies SymbolLayerSpecification['layout'];
+
+const LABEL_PAINT = {
+  'text-color': MAP_BASE_STYLE.LABEL_COLOR,
+} satisfies SymbolLayerSpecification['paint'];
+
 const LevelLayers = ({
   level,
   collection,
@@ -81,20 +94,33 @@ const LevelLayers = ({
           id={`${id}-label`}
           type="symbol"
           filter={labelFilter}
-          layout={{
-            'text-field': ['get', 'name'],
-            // 글자는 localFontFamily(Pretendard)로 그린다. 이름은 굵기 판별용
-            'text-font': ['Pretendard Bold'],
-            'text-size': MAP_BASE_STYLE.LABEL_SIZE,
-            'text-letter-spacing': -0.02,
-          }}
-          paint={{ 'text-color': MAP_BASE_STYLE.LABEL_COLOR }}
+          layout={LABEL_LAYOUT}
+          paint={LABEL_PAINT}
           {...zoomRange}
         />
       </Source>
     </>
   );
 };
+
+const SIDO_ISLAND_LABELS = toLabelPointCollection(MAP_BASE_STYLE.SIDO_ISLAND_LABELS);
+const SIDO_ISLAND_LABEL_ID = `${REGION_BASE_LAYER_PREFIX}sido-island-label`;
+
+/**
+ * 시·도 단계 섬 지명 (울릉도 등)
+ * 줌이 낮으면 섬이 작아 글자가 섬을 덮으므로, 섬 아래에 붙여 그린다.
+ */
+const SidoIslandLabels = () => (
+  <Source id={SIDO_ISLAND_LABEL_ID} type="geojson" data={SIDO_ISLAND_LABELS}>
+    <Layer
+      id={SIDO_ISLAND_LABEL_ID}
+      type="symbol"
+      layout={{ ...LABEL_LAYOUT, 'text-anchor': 'top', 'text-offset': [0, 0.4] }}
+      paint={LABEL_PAINT}
+      {...LEVEL_ZOOM_RANGE.sido}
+    />
+  </Source>
+);
 
 interface RegionBaseLayerProps {
   /**
@@ -139,6 +165,7 @@ const RegionBaseLayer = ({ hiddenLabelCodes = [] }: RegionBaseLayerProps) => {
           labelFilter={labelFilter}
         />
       ))}
+      <SidoIslandLabels />
     </>
   );
 };

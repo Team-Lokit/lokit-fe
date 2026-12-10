@@ -76,4 +76,10 @@ export const MAP_BASE_STYLE = {
   /** 행정구역 이름 (caption-11-bold, Grayscale/600) */
   LABEL_COLOR: colors.grayScale[600],
   LABEL_SIZE: 11,
+  /**
+   * 시·도 단계에서 따로 표시할 섬 지명 (섬 아래에 표시)
+   * 시·도 지명은 내륙에만 찍혀 멀리 떨어진 섬이 이름 없는 얼룩처럼 보이므로 섬 이름을 함께 표시한다.
+   * 위치(lx, ly)는 경계 데이터(sgg.json)의 울릉군 라벨 위치
+   */
+  SIDO_ISLAND_LABELS: [{ code: '47940', name: '울릉도', lx: 130.85648, ly: 37.49836 }],
 } as const;

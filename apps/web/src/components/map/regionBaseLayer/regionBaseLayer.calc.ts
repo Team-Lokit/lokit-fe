@@ -25,12 +25,20 @@ export const getRegionLevelByZoom = (zoom: number): RegionLevel => {
   return 'sido';
 };
 
-/** 경계 데이터의 라벨 위치(lx, ly)·이름으로 지명 포인트를 만든다. 이름·위치가 없는 구역은 제외 */
-export const toRegionLabelCollection = (
-  collection: RegionFeatureCollection,
+/** 지명 하나 (경계 데이터 properties 와 같은 모양) */
+export interface RegionLabelPoint {
+  code: string;
+  name?: string;
+  lx?: number;
+  ly?: number;
+}
+
+/** 이름·위치(lx, ly)로 지명 포인트를 만든다. 이름이나 위치가 없으면 제외 */
+export const toLabelPointCollection = (
+  points: readonly RegionLabelPoint[],
 ): RegionLabelCollection => ({
   type: 'FeatureCollection',
-  features: collection.features.flatMap(({ properties: { code, name, lx, ly } }) =>
+  features: points.flatMap(({ code, name, lx, ly }) =>
     name && lx !== undefined && ly !== undefined
       ? [
           {
@@ -45,6 +53,12 @@ export const toRegionLabelCollection = (
       : [],
   ),
 });
+
+/** 경계 데이터의 라벨 위치(lx, ly)·이름으로 지명 포인트를 만든다. 이름·위치가 없는 구역은 제외 */
+export const toRegionLabelCollection = (
+  collection: RegionFeatureCollection,
+): RegionLabelCollection =>
+  toLabelPointCollection(collection.features.map(({ properties }) => properties));
 
 /** 여러 경계 파일(시·도별 읍·면·동)을 하나로 합친다 */
 export const mergeRegionCollections = (
