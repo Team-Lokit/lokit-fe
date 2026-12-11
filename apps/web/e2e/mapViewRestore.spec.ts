@@ -1,0 +1,122 @@
+import { ROUTES } from '@/constants';
+import { test, expect, type Page } from '@playwright/test';
+
+const AUTH_COOKIES = [
+  { name: 'dev-accessToken', value: 'mock-token', domain: 'localhost', path: '/' },
+  { name: 'dev-coupleStatus', value: 'COUPLED', domain: 'localhost', path: '/' },
+];
+
+const MAP_VIEW_KEY = 'lokit:mapView:default';
+const getAlbumMapViewKey = (albumId: string) => `lokit:mapView:${albumId}`;
+const DEFAULT_ZOOM = 5.5;
+
+// headless 환경에서도 지도(WebGL)가 그려지도록 소프트웨어 렌더링 사용
+test.use({
+  launchOptions: {
+    args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+  },
+});
+
+const readSavedMapView = (page: Page, storageKey = MAP_VIEW_KEY) =>
+  page.evaluate((key) => JSON.parse(sessionStorage.getItem(key) ?? 'null'), storageKey);
+
+/** 지도 가운데에서 휠로 확대 */
+const zoomInMap = async (page: Page) => {
+  const canvas = page.locator('.mapboxgl-canvas');
+  await expect(canvas).toBeVisible();
+  const box = await canvas.boundingBox();
+  await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
+  for (let i = 0; i < 5; i++) {
+    await page.mouse.wheel(0, -400);
+    await page.waitForTimeout(200);
+  }
+  await page.waitForTimeout(1000);
+};
+
+/** 사이드바에서 n번째 앨범으로 이동하고 그 앨범 ID를 반환 */
+const selectAlbum = async (page: Page, index: number) => {
+  const previousPath = new URL(page.url()).pathname;
+  await page.getByLabel('사이드바 열기').click();
+  await page.getByRole('button', { name: /앨범$/ }).nth(index).click();
+  await expect.poll(() => new URL(page.url()).pathname).not.toBe(previousPath);
+  await expect(page).toHaveURL(/\/album\/\d+/);
+  return new URL(page.url()).pathname.split('/')[2];
+};
+
+/** 격자뷰에서 첫 사진의 상세로 이동 */
+const openFirstPhoto = async (page: Page) => {
+  await page.getByLabel('격자보기').click();
+  await page.getByRole('button', { name: /사진$/ }).first().click();
+  await expect(page).toHaveURL(/\/photo\/\d+/);
+};
+
+test.describe('지도 위치 복원', () => {
+  test.setTimeout(60000);
+
+  test('사진 상세에서 뒤로가기 하면 보던 지도 위치·줌에서 다시 시작한다', async ({
+    page,
+    context,
+  }) => {
+    await context.addCookies(AUTH_COOKIES);
+    await page.goto(ROUTES.HOME);
+    await page.getByLabel('지도보기').click();
+
+    await zoomInMap(page);
+
+    // 사진 상세로 이동하면 떠나기 직전 위치·줌이 저장된다
+    await openFirstPhoto(page);
+    const saved = await readSavedMapView(page);
+    expect(saved.zoom).toBeGreaterThan(DEFAULT_ZOOM + 1);
+
+    // 뒤로가기 → 저장값은 한 번 쓰고 지워진다
+    await page.getByLabel('뒤로가기').click();
+    await expect(page).toHaveURL(/\/\?.*viewType=grid/);
+    await expect.poll(() => readSavedMapView(page)).toBeNull();
+
+    // 앨범 중심 이동 등으로 기본 위치로 되돌아가지 않는지 충분히 기다린 뒤 확인
+    await page.getByLabel('지도보기').click();
+    await expect(page.locator('.mapboxgl-canvas')).toBeVisible();
+    await page.waitForTimeout(2000);
+
+    // 지도를 건드리지 않고 다시 떠나면 복원된 위치·줌이 그대로 저장된다
+    await openFirstPhoto(page);
+    expect(await readSavedMapView(page)).toEqual(saved);
+  });
+
+  test('다른 앨범에 다녀와도 앨범마다 보던 지도 위치·줌이 유지된다', async ({
+    page,
+    context,
+  }) => {
+    await context.addCookies(AUTH_COOKIES);
+    await page.goto(ROUTES.HOME);
+    await page.getByLabel('지도보기').click();
+
+    // 홈(전체사진)에서 지도를 확대한 뒤 앨범 A 로 이동
+    await zoomInMap(page);
+    const albumA = await selectAlbum(page, 2);
+    const savedHome = await readSavedMapView(page);
+    expect(savedHome.zoom).toBeGreaterThan(DEFAULT_ZOOM + 1);
+
+    // 앨범 A 에서 지도를 확대한 뒤 앨범 B 로 이동
+    await page.waitForTimeout(1500);
+    await zoomInMap(page);
+    const albumB = await selectAlbum(page, 3);
+    expect(albumB).not.toBe(albumA);
+    const savedA = await readSavedMapView(page, getAlbumMapViewKey(albumA));
+    expect(savedA).not.toBeNull();
+
+    // 앨범 A 로 돌아와 기다린 뒤 지도를 건드리지 않고 다시 떠나면 같은 위치·줌이 저장된다
+    await page.waitForTimeout(1500);
+    expect(await selectAlbum(page, 2)).toBe(albumA);
+    await page.waitForTimeout(2000);
+    await selectAlbum(page, 3);
+    const again = await readSavedMapView(page, getAlbumMapViewKey(albumA));
+    expect(again).toEqual(savedA);
+
+    // 전체사진 앨범으로 돌아와도 홈에서 보던 위치·줌이 유지된다
+    await selectAlbum(page, 1);
+    await page.waitForTimeout(2000);
+    await selectAlbum(page, 2);
+    expect(await readSavedMapView(page)).toEqual(savedHome);
+  });
+});
