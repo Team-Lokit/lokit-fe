@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import CalendarSwiper from '@/components/calendar/calendarSwiper/CalendarSwiper';
 import MonthPickerModal from '@/components/calendar/monthPickerModal/MonthPickerModal';
 import Chip from '@/components/buttons/chip/Chip';
@@ -25,9 +25,11 @@ const CALENDAR_YEAR_MONTH_PARAM = 'yearMonth';
 interface CalendarViewProps {
   /** 앨범 상세에서 볼 때만 전달 */
   albumId?: number;
+  /** 사진 상세로 이동 */
+  onOpenPhoto: (url: string) => void;
 }
 
-const CalendarView = ({ albumId }: CalendarViewProps) => {
+const CalendarView = ({ albumId, onOpenPhoto }: CalendarViewProps) => {
   const searchParams = useSearchParams();
 
   const [todayKey] = useState(getTodayKey);
@@ -38,8 +40,6 @@ const CalendarView = ({ albumId }: CalendarViewProps) => {
       parseYearMonthKey(searchParams.get(CALENDAR_YEAR_MONTH_PARAM)) ?? todayYearMonth,
   );
   const [isMonthPickerOpen, setIsMonthPickerOpen] = useState(false);
-
-  const router = useRouter();
 
   // 스와이프마다 서버 요청(RSC)이 생기지 않도록 router 대신 history API로 쿼리만 교체
   // (현재 달이면 쿼리를 지워 URL을 깔끔하게 유지)
@@ -86,7 +86,7 @@ const CalendarView = ({ albumId }: CalendarViewProps) => {
   const handleClickDate = (dateKey: string) => {
     const photoId = days[dateKey]?.photoId;
     if (photoId === undefined) return;
-    router.push(
+    onOpenPhoto(
       ROUTES.PHOTO.VIEW(photoId, {
         date: dateKey,
         source: albumId ? 'album_detail' : 'home_calendar',
