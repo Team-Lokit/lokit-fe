@@ -14,17 +14,30 @@ import {
   type RegionFeatureCollection,
 } from './regionBoundary.calc';
 
-const fetchBoundary = async (path: string, signal?: AbortSignal) => {
+export interface RegionBoundaryData {
+  /** 원본 GeoJSON (바탕 지도 레이어용) */
+  collection: RegionFeatureCollection;
+  /** 구역 코드 → 투영된 경계 (사진 영역용) */
+  regions: Map<string, ProjectedRegion>;
+}
+
+const fetchBoundary = async (
+  path: string,
+  signal?: AbortSignal,
+): Promise<RegionBoundaryData> => {
   const response = await fetch(path, { signal });
   if (!response.ok) {
     throw new Error(`[useRegionBoundaries] 경계 데이터 로드 실패: ${path}`);
   }
   const collection = (await response.json()) as RegionFeatureCollection;
-  return projectRegionCollection(collection);
+  return { collection, regions: projectRegionCollection(collection) };
 };
 
-/** 경계 파일 쿼리 옵션. 경계 파일은 정적 데이터이므로 세션 동안 캐시를 유지한다. */
-const getRegionBoundaryQueryOptions = (path: string) =>
+/**
+ * 경계 파일 쿼리 옵션. 경계 파일은 정적 데이터이므로 세션 동안 캐시를 유지한다.
+ * 사진 영역과 바탕 지도가 같은 쿼리를 써서 파일을 한 번만 받는다.
+ */
+export const getRegionBoundaryQueryOptions = (path: string) =>
   queryOptions({
     queryKey: ['regionBoundary', path],
     queryFn: ({ signal }) => fetchBoundary(path, signal),
@@ -67,11 +80,11 @@ export const useRegionBoundaries = (pins: MapPin[]) => {
   const paths = useMemo(() => (pathsKey ? pathsKey.split('|') : []), [pathsKey]);
 
   const combine = useCallback(
-    (results: UseQueryResult<Map<string, ProjectedRegion>>[]) => {
+    (results: UseQueryResult<RegionBoundaryData>[]) => {
       const regionsByPath = new Map<string, Map<string, ProjectedRegion>>();
       const settledPaths = new Set<string>();
       results.forEach((result, index) => {
-        if (result.data) regionsByPath.set(paths[index], result.data);
+        if (result.data) regionsByPath.set(paths[index], result.data.regions);
         if (!result.isPending) settledPaths.add(paths[index]);
       });
       return { regionsByPath, settledPaths };

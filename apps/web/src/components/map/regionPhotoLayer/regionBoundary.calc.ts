@@ -11,7 +11,15 @@ export type RegionGeometry =
 
 export interface RegionFeature {
   type: 'Feature';
-  properties: { code: string };
+  properties: {
+    code: string;
+    /** 지도 라벨용 이름 (시·도는 약칭) */
+    name?: string;
+    /** 라벨 위치 경도 (경계 안쪽 점) */
+    lx?: number;
+    /** 라벨 위치 위도 (경계 안쪽 점) */
+    ly?: number;
+  };
   geometry: RegionGeometry;
 }
 
@@ -29,6 +37,10 @@ export interface RegionFeatureCollection {
  */
 export interface ProjectedRegion {
   code: string;
+  /** 지도 라벨용 이름 (경계 데이터의 name. 시·도는 약칭) */
+  name?: string;
+  /** 라벨 위치 [경도, 위도] (경계 데이터의 lx, ly. 경계 안쪽 점) */
+  labelLngLat?: [number, number];
   /** 월드 좌표 기준 원점 */
   origin: Position;
   /** 로컬 좌표 SVG path */
@@ -172,8 +184,11 @@ export const projectRegionFeature = (feature: RegionFeature): ProjectedRegion | 
     });
   });
 
+  const { code, name, lx, ly } = feature.properties;
   return {
-    code: feature.properties.code,
+    code,
+    name,
+    labelLngLat: lx !== undefined && ly !== undefined ? [lx, ly] : undefined,
     origin: [minX, minY],
     path,
     imageRect: {

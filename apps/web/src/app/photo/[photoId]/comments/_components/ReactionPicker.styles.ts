@@ -59,4 +59,9 @@ export const PickerWrapper = styled.div`
     height: 100%;
     border: none;
   }
+
+  /* iOS는 16px 미만 입력창에 포커스되면 화면을 자동 확대하므로, 검색창을 직접 눌렀을 때도 확대되지 않게 16px로 맞춘다. */
+  .epr-search-container input {
+    font-size: 16px;
+  }
 `;

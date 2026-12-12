@@ -1,7 +1,12 @@
 'use client';
 
-import { useLayoutEffect, useRef, type MouseEvent } from 'react';
-import { animate, useMotionValue, type PanInfo } from 'framer-motion';
+import {
+  useLayoutEffect,
+  useRef,
+  type MouseEvent,
+  type PointerEvent as ReactPointerEvent,
+} from 'react';
+import { animate, useDragControls, useMotionValue, type PanInfo } from 'framer-motion';
 import { CalendarGrid, CalendarMonthButton } from '@/components/calendar/Calendar';
 import {
   shiftYearMonth,
@@ -10,11 +15,9 @@ import {
   type YearMonth,
 } from '@/utils/calendar';
 import * as S from './CalendarSwiper.styles';
+import { getSwipeDirection, type Velocity } from './swipeGesture.calc';
+import { useTouchSwipe } from './useTouchSwipe';
 
-/** 화면 너비 대비 이 비율 이상 밀면 옆 달로 넘어감 */
-const SWIPE_DISTANCE_RATIO = 0.25;
-/** 이 속도(px/s) 이상으로 튕기면 거리가 짧아도 옆 달로 넘어감 */
-const SWIPE_VELOCITY = 500;
 const SLIDE_TRANSITION = { type: 'tween', ease: 'easeOut', duration: 0.25 } as const;
 
 /** 이전 / 현재 / 다음 달 */
@@ -53,6 +56,7 @@ const CalendarSwiper = ({
   const viewportRef = useRef<HTMLDivElement>(null);
   const isDraggingRef = useRef(false);
   const x = useMotionValue(0);
+  const dragControls = useDragControls();
 
   // 달이 바뀌어 세 패널이 다시 그려진 직후 트랙을 가운데로 되돌린다.
   // 화면에 그려지기 전에 처리해야 이전 위치가 한 프레임 보이는 깜빡임이 없다.
@@ -60,28 +64,19 @@ const CalendarSwiper = ({
     x.set(0);
   }, [yearMonth, x]);
 
-  const handleDragStart = () => {
-    isDraggingRef.current = true;
-  };
-
-  const handleDragEnd = (_event: unknown, info: PanInfo) => {
+  /** 손을 뗐을 때: 끈 거리·속도로 옆 달로 넘길지 제자리로 돌릴지 정한다 */
+  const settle = (offsetX: number, velocity: Velocity) => {
     // 드래그를 끝낸 손가락이 떼어지며 발생하는 click은 무시하고, 그다음 클릭부터 받는다.
     setTimeout(() => {
       isDraggingRef.current = false;
     }, 0);
 
     const width = viewportRef.current?.offsetWidth ?? 0;
-    const threshold = width * SWIPE_DISTANCE_RATIO;
-    const { offset, velocity } = info;
-
-    let direction = 0;
-    if (offset.x < -threshold || velocity.x < -SWIPE_VELOCITY) direction = 1;
-    else if (offset.x > threshold || velocity.x > SWIPE_VELOCITY) direction = -1;
-
+    let direction = getSwipeDirection({ offsetX, velocity, width });
     // 범위 끝에서는 더 넘어가지 않고 제자리로
     if ((direction === -1 && !hasPrev) || (direction === 1 && !hasNext)) direction = 0;
 
-    if (direction === 0 || width === 0) {
+    if (direction === 0) {
       animate(x, 0, SLIDE_TRANSITION);
       return;
     }
@@ -90,6 +85,29 @@ const CalendarSwiper = ({
       ...SLIDE_TRANSITION,
       onComplete: () => onChangeMonth(shiftYearMonth(yearMonth, direction)),
     });
+  };
+
+  const handleDragStart = () => {
+    isDraggingRef.current = true;
+  };
+
+  // 터치는 터치 이벤트로 직접 처리한다 (iOS에서 포인터 이벤트 기반 드래그가 끊기는 문제 때문)
+  useTouchSwipe(viewportRef, {
+    // 넘어가는 애니메이션 도중에는 새로 끌지 않는다
+    canStart: () => !x.isAnimating(),
+    onStart: handleDragStart,
+    onMove: (offsetX) => x.set(offsetX),
+    onEnd: settle,
+  });
+
+  // 마우스·펜은 framer-motion 드래그로 처리한다
+  const handlePointerDown = (event: ReactPointerEvent) => {
+    if (event.pointerType === 'touch') return;
+    dragControls.start(event);
+  };
+
+  const handleDragEnd = (_event: unknown, info: PanInfo) => {
+    settle(info.offset.x, info.velocity);
   };
 
   const handleClickCapture = (event: MouseEvent) => {
@@ -105,8 +123,10 @@ const CalendarSwiper = ({
         <S.Track
           style={{ x }}
           drag="x"
-          dragDirectionLock
+          dragListener={false}
+          dragControls={dragControls}
           dragMomentum={false}
+          onPointerDown={handlePointerDown}
           onDragStart={handleDragStart}
           onDragEnd={handleDragEnd}
           onClickCapture={handleClickCapture}

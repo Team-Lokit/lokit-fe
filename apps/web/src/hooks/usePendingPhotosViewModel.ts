@@ -166,7 +166,8 @@ export const usePendingPhotoDetail = ({
     return {
       photoUrl: (currentPhoto ?? photoDetail)?.url,
       description: displayPhotoDetail?.description,
-      takenAt: displayPhotoDetail?.takenAt,
+      // 상세 정보를 받기 전에는 목록 데이터의 촬영일을 먼저 보여준다
+      takenAt: displayPhotoDetail?.takenAt ?? (currentPhoto ?? photoDetail)?.takenAt,
       detail: displayPhotoDetail,
       displayPhotoId: (currentPhoto ?? photoDetail)?.id ?? effectivePhotoId,
     };

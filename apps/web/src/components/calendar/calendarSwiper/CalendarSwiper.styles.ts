@@ -20,6 +20,8 @@ export const Track = styled(motion.div)`
   /* 너비를 고정하지 않으면 음수 margin만큼 트랙이 넓어져 패널 너비가 어긋난다 */
   width: 100%;
   margin-left: -100%;
+  /* 세로 스크롤만 브라우저에 맡기고, 가로 이동은 직접 처리한다 */
+  touch-action: pan-y;
 `;
 
 export const Panel = styled.div`

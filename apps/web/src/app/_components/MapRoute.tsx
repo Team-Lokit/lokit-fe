@@ -15,8 +15,6 @@ import PhotoGridContainer from '@/components/photoGridContainer/PhotoGridContain
 import PhotoGridItem from '@/components/photoGridItem/PhotoGridItem';
 import CalendarView from './CalendarView';
 import HomeEmptyState from '@/components/common/homeEmptyState/HomeEmptyState';
-import CrossHairIcon from '@/assets/images/crossHair.svg';
-import CircleButton from '@/components/buttons/circleButton/CircleButton';
 import AddIcon from '@/assets/images/add.svg';
 import MenuButton from '@/components/buttons/menuButton/MenuButton';
 import TextButton from '@/components/buttons/textButton/TextButton';
@@ -84,10 +82,23 @@ export default function MapRoute() {
   const { data: myPageData, isPending: isMyPagePending } = useGetMyPage();
 
   // 상태 관리
-  const { viewState, mapViewRef, handleViewStateChange, handleGoToCurrentLocation } =
-    useMapRouteViewState();
+  const {
+    viewState,
+    mapViewRef,
+    handleViewStateChange,
+    isViewRestored,
+    saveViewForReturn,
+  } = useMapRouteViewState();
 
   const { viewContext, setViewContext, selectedAlbumId } = useMapRouteViewContext();
+
+  const pushKeepingMapView = useCallback(
+    (url: string) => {
+      saveViewForReturn();
+      router.push(url);
+    },
+    [saveViewForReturn, router],
+  );
 
   // 데이터 페칭
   const {
@@ -167,6 +178,11 @@ export default function MapRoute() {
 
   // 앨범이 선택되었을 때 앨범의 중심 위치로 지도 이동
   useEffect(() => {
+    // 사진 상세·앨범 페이지에서 돌아와 직전 위치를 복원한 경우엔 그 위치를 유지
+    if (isViewRestored) {
+      return;
+    }
+
     if (!selectedAlbumId) {
       return;
     }
@@ -195,6 +211,7 @@ export default function MapRoute() {
       });
     }
   }, [
+    isViewRestored,
     selectedAlbumId,
     isCustomAlbumSelected,
     albumDetail,
@@ -249,7 +266,9 @@ export default function MapRoute() {
       const pinSource =
         viewContext.type === VIEW_CONTEXT_TYPE.ALBUM_DETAIL ? 'album_detail' : 'home_map';
       const pinUrl = ROUTES.PHOTO.VIEW(pin.id);
-      router.push(`${pinUrl}${pinUrl.includes('?') ? '&' : '?'}source=${pinSource}`);
+      pushKeepingMapView(
+        `${pinUrl}${pinUrl.includes('?') ? '&' : '?'}source=${pinSource}`,
+      );
       return;
     }
 
@@ -280,7 +299,7 @@ export default function MapRoute() {
 
     const clusterSource =
       viewContext.type === VIEW_CONTEXT_TYPE.ALBUM_DETAIL ? 'album_detail' : 'home_map';
-    router.push(
+    pushKeepingMapView(
       `${ROUTES.PHOTO.VIEW_WITH_CLUSTER(firstPhotoId, clusterId)}&source=${clusterSource}`,
     );
   };
@@ -306,7 +325,7 @@ export default function MapRoute() {
     });
     setViewContext({ type: VIEW_CONTEXT_TYPE.ALBUM_DETAIL, albumId });
     setIsSidebarOpen(false);
-    router.push(`/album/${albumId}?${searchParams.toString()}`);
+    pushKeepingMapView(`/album/${albumId}?${searchParams.toString()}`);
   };
 
   const handleRenameAlbum = (albumId: number) => {
@@ -369,6 +388,7 @@ export default function MapRoute() {
                 ? viewContext.albumId
                 : undefined
             }
+            onOpenPhoto={pushKeepingMapView}
           />
         </S.CalendarViewContainer>
       )}
@@ -403,7 +423,7 @@ export default function MapRoute() {
                           ? 'album_detail'
                           : 'home_grid';
 
-                      router.push(
+                      pushKeepingMapView(
                         ROUTES.PHOTO.VIEW(photo.id!, {
                           source: gridSource,
                           ...(selectedAlbumId !== null
@@ -457,10 +477,6 @@ export default function MapRoute() {
             textAlign="left"
           />
         </MenuButton>
-
-        <CircleButton aria-label="현재 위치로 이동" onClick={handleGoToCurrentLocation}>
-          <CrossHairIcon />
-        </CircleButton>
       </S.ActionColumn>
 
       {activeView && activeView !== VIEW_TYPE.CALENDAR && (

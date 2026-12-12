@@ -2,7 +2,7 @@ import { useCallback, useMemo } from 'react';
 import type { MapMouseEvent } from 'react-map-gl/mapbox';
 import type { MapPin } from '@/types/map.type';
 import type { RegionPhoto } from './RegionPhotoLayer';
-import { findPinAtLngLat, partitionMapPins } from './regionPhoto.calc';
+import { findPinAtLngLat, getRegionLabel, partitionMapPins } from './regionPhoto.calc';
 import { useRegionBoundaries } from './useRegionBoundaries';
 
 interface UseRegionPhotosReturn {
@@ -32,6 +32,7 @@ export const useRegionPhotos = (
         key: pin.clusterId ?? String(pin.id),
         region,
         imageUrl: pin.imageUrl,
+        ...getRegionLabel({ pin, region }),
       })),
     [regionEntries],
   );
