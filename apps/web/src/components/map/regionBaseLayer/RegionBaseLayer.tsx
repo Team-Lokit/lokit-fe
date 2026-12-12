@@ -7,6 +7,7 @@ import { MAP_BASE_STYLE, MAP_REGION_CONFIG } from '@/constants/map';
 import type { RegionLevel } from '@/types/map.type';
 import type { RegionFeatureCollection } from '../regionPhotoLayer/regionBoundary.calc';
 import { toLabelPointCollection, toRegionLabelCollection } from './regionBaseLayer.calc';
+import { useBaseMapReady } from './useBaseMapReady';
 import { useRegionBaseData } from './useRegionBaseData';
 import {
   REGION_BASE_LAYER_PREFIX,
@@ -128,14 +129,17 @@ interface RegionBaseLayerProps {
    * 사진 영역 위에는 같은 이름을 흰 글씨로 따로 그리므로 바탕 지명은 숨긴다.
    */
   hiddenLabelCodes?: string[];
+  /** 바탕 지도가 화면에 다 그려졌을 때 한 번 호출 */
+  onReady?: () => void;
 }
 
 /**
  * 무채색 행정구역 바탕 지도
  * Mapbox 기본 레이어를 정리하고, 현재 줌 단계의 행정구역 면·경계선·지명을 경계 데이터로 그린다.
  */
-const RegionBaseLayer = ({ hiddenLabelCodes = [] }: RegionBaseLayerProps) => {
+const RegionBaseLayer = ({ hiddenLabelCodes = [], onReady }: RegionBaseLayerProps) => {
   const { ready, waterLayerId } = useSimplifiedBaseStyle();
+  useBaseMapReady(ready, onReady);
   const collections = useRegionBaseData();
 
   // 구역 구성이 같으면 같은 필터를 유지해서 레이어 갱신을 줄인다

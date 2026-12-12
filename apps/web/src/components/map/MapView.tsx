@@ -1,6 +1,13 @@
 'use client';
 
-import React, { useRef, forwardRef, useImperativeHandle, useEffect } from 'react';
+import React, {
+  useRef,
+  forwardRef,
+  useImperativeHandle,
+  useEffect,
+  useState,
+  useCallback,
+} from 'react';
 import { Map, Marker } from 'react-map-gl/mapbox';
 import type { MapRef } from 'react-map-gl/mapbox';
 import { AnimatePresence } from 'framer-motion';
@@ -30,6 +37,8 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
   ({ locationState, pins, onPinClick, onViewStateChange }, ref) => {
     const mapRef = useRef<MapRef>(null);
     const isProgrammaticMoveRef = useRef(false);
+    const [isBaseReady, setIsBaseReady] = useState(false);
+    const handleBaseReady = useCallback(() => setIsBaseReady(true), []);
 
     useImperativeHandle(
       ref,
@@ -65,7 +74,7 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
     }, [locationState]);
 
     return (
-      <S.Wrapper>
+      <S.Wrapper data-base-ready={isBaseReady}>
         <Map
           ref={mapRef}
           mapboxAccessToken={process.env.NEXT_PUBLIC_MAPBOX_TOKEN}
@@ -99,10 +108,12 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
           localFontFamily={pretendard.style.fontFamily}
         >
           <RegionBaseLayer
+            onReady={handleBaseReady}
             hiddenLabelCodes={regionPhotos.map(({ region }) => region.code)}
           />
           <RegionPhotoLayer regions={regionPhotos} />
-          <AnimatePresence mode="sync">
+          {/* 지도가 처음 그려질 때 이미 있던 핀(캐시에서 바로 그려지는 경우)은 페이드인 없이 표시 */}
+          <AnimatePresence mode="sync" initial={false}>
             {pinPhotos.map((pin) => (
               <Marker
                 key={pin.isCluster ? pin.clusterId : pin.id}

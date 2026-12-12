@@ -1,4 +1,4 @@
-import { keyframes } from '@emotion/react';
+import { css, keyframes } from '@emotion/react';
 import styled from '@emotion/styled';
 
 const fadeIn = keyframes`
@@ -16,8 +16,16 @@ export const Svg = styled.svg`
   z-index: 0;
 `;
 
-export const RegionGroup = styled.g`
-  animation: ${fadeIn} 0.25s ease-out;
+/** 새로 나타나는 영역·지역명의 페이드인 ($skipFadeIn 이면 바로 표시) */
+const appear = ({ $skipFadeIn }: { $skipFadeIn: boolean }) =>
+  $skipFadeIn
+    ? null
+    : css`
+        animation: ${fadeIn} 0.25s ease-out;
+      `;
+
+export const RegionGroup = styled.g<{ $skipFadeIn: boolean }>`
+  ${appear}
 `;
 
 /** 사진 로딩 전, 사진 기준 사각형 밖(작은 섬 등)을 채우는 배경 */
@@ -26,7 +34,7 @@ export const Placeholder = styled.path`
 `;
 
 /** 영역 위 지역명. 위치(transform)는 RegionPhotoLayer 에서 지도 이동마다 갱신한다 */
-export const Label = styled.span`
+export const Label = styled.span<{ $skipFadeIn: boolean }>`
   position: absolute;
   top: 0;
   left: 0;
@@ -39,5 +47,5 @@ export const Label = styled.span`
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
   pointer-events: none;
   user-select: none;
-  animation: ${fadeIn} 0.25s ease-out;
+  ${appear}
 `;

@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useId, useLayoutEffect, useRef } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useMap } from 'react-map-gl/mapbox';
 import {
@@ -40,6 +40,9 @@ const RegionPhotoLayer = ({ regions }: RegionPhotoLayerProps) => {
   const groupRefs = useRef(new Map<string, SVGGElement>());
   const labelRefs = useRef(new Map<string, HTMLSpanElement>());
   const regionsRef = useRef(regions);
+  // 레이어가 처음 그려질 때 이미 있던 영역(사진 상세에서 돌아왔을 때처럼 캐시에서 바로 그려지는 경우)은
+  // 새로 받아온 것처럼 보이지 않도록 페이드인 없이 바로 표시한다
+  const [initialKeys] = useState(() => new Set(regions.map(({ key }) => key)));
 
   const updateTransforms = useCallback(() => {
     const map = mapRef?.getMap();
@@ -104,7 +107,10 @@ const RegionPhotoLayer = ({ regions }: RegionPhotoLayerProps) => {
                   <path d={region.path} clipRule="evenodd" />
                 </clipPath>
               </defs>
-              <S.RegionGroup clipPath={`url(#${clipId})`}>
+              <S.RegionGroup
+                clipPath={`url(#${clipId})`}
+                $skipFadeIn={initialKeys.has(key)}
+              >
                 <S.Placeholder d={region.path} fillRule="evenodd" />
                 <image
                   href={imageUrl}
@@ -124,6 +130,7 @@ const RegionPhotoLayer = ({ regions }: RegionPhotoLayerProps) => {
         label ? (
           <S.Label
             key={key}
+            $skipFadeIn={initialKeys.has(key)}
             ref={(element) => {
               if (element) labelRefs.current.set(key, element);
               else labelRefs.current.delete(key);
