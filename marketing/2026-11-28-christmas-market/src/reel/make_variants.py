@@ -3,7 +3,7 @@
     python3 reel_build.py      # reel.html 생성 (마켓 정보·지도 데이터)
     python3 make_variants.py   # shorts.html, reels.html 생성
 
-공통: 0초부터 제목 노출 + 인트로 줌, 마켓당 3.2초, 끝→처음 루프, 엔딩 카드 위로.
+공통: 0초부터 제목 노출 + 인트로 줌, 마켓당 4.6초(코스 세 줄을 읽을 시간), 끝→처음 루프, 엔딩 카드 위로.
 Shorts: 앱스토어 검색 CTA(Shorts는 외부 링크가 안 눌림), 댓글 유도 아웃트로.
 Reels: 프로필 링크 CTA, 3:4 그리드 크롭 안으로 텍스트 내림, 공유 유도 아웃트로.
 """
@@ -11,8 +11,6 @@ import os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
-HOOK = '딱 4일 여는 곳도 있어요'
-BENEFITS = [('사진만 올리면', ' 찍은 곳이 지도에 자동으로'), ('갤러리에 묻히지 않고', ' 우리 지도에 쌓여요'), ('연인과 둘만', ' 보는 지도')]
 
 
 def sub(s, a, b):
@@ -25,12 +23,11 @@ def common(s):
     s = sub(s, 'padding-top: 930px;', 'padding-top: 800px;')
     s = sub(s, 'cy: (allY0 + allY1) / 2 + (H / 2 - 470) / (W / FULL.vw), vw: FULL.vw }',
             'cy: (allY0 + allY1) / 2 + (H / 2 - 420) / (W / (FULL.vw * 1.2)), vw: FULL.vw * 1.2 }')
-    # 후킹 문구 (한 줄 유지)
-    s = sub(s, '<span class="g">기간·예약 한눈에 정리</span>', f'<span class="g">{HOOK}</span>')
+    # 후킹 문구는 한 줄 유지
     s = sub(s, '.intro h1 span { display: block;', '.intro h1 span { display: block; white-space: nowrap;')
-    # 마켓당 3.2초 + 끝에서 첫 화면으로 돌아가는 루프 구간
-    s = sub(s, 'const T0 = 2.4, STEP = 2.6, TOUT = T0 + STEP * R.length, TEND = TOUT + 2.4;\nconst DURATION = TEND + 2.4;',
-            'const T0 = 2.4, STEP = 3.2, TOUT = T0 + STEP * R.length, TEND = TOUT + 2.4;\n'
+    # 끝에서 첫 화면으로 돌아가는 루프 구간
+    s = sub(s, 'const T0 = 2.4, STEP = 4.6, TOUT = T0 + STEP * R.length, TEND = TOUT + 2.4;\nconst DURATION = TEND + 2.4;',
+            'const T0 = 2.4, STEP = 4.6, TOUT = T0 + STEP * R.length, TEND = TOUT + 2.4;\n'
             'const TL0 = TEND + 2.4, TL1 = TL0 + 0.6;\nconst DURATION = TL1 + 0.1;\n'
             'const START = { cx: FULL.cx, cy: FULL.cy, vw: FULL.vw * 1.06 };')
     # 인트로 동안 천천히 줌인 (정지화면처럼 보이지 않게)
@@ -58,7 +55,21 @@ def common(s):
 
 
 def shorts(s):
-    s = sub(s, '프로필 링크에서 다운로드 가능해요 · iOS', '앱스토어에서 ‘로킷’ 검색 · iOS')
+    # 유튜브 Shorts 앱은 위쪽에 "Shorts" 줄·검색·메뉴 버튼을 영상 위에 겹쳐 그린다 (영상 기준 y 240px쯤까지).
+    # 제목이 가려지지 않게 상단 텍스트를 290px로 내린다.
+    for cls in ('.head { position: absolute; left: 84px; right: 84px; top: ', '.intro { position: absolute; top: ',
+                '.outro { position: absolute; top: '):
+        s = sub(s, cls + '190px', cls + '290px')
+    s = sub(s, 'rgba(12,23,17,.95) 0%, rgba(12,23,17,.6) 14%, rgba(12,23,17,0) 24%',
+            'rgba(12,23,17,.95) 0%, rgba(12,23,17,.6) 19%, rgba(12,23,17,0) 30%')
+    # 아래쪽에는 위치 칩·채널 이름·설명이 겹친다 (영상 기준 y 1435px쯤부터).
+    # 코스 세 줄이 그 위에서 끝나도록 지역 사진을 작게 위로 올리고 하단 정보를 끌어올린다.
+    s = sub(s, 'const vw = Math.max(rw / 0.74, rh * W / 600, 9.5);', 'const vw = Math.max(rw / 0.43, rh * W / 350, 16);')
+    s = sub(s, '(H / 2 - 770) / k, vw }', '(H / 2 - 595) / k, vw }')
+    s = sub(s, '.foot { position: absolute; left: 84px; right: 84px; top: 1020px; }',
+            '.foot { position: absolute; left: 84px; right: 84px; top: 775px; }')
+    s = sub(s, 'rgba(12,23,17,0) 49%, rgba(12,23,17,.92) 58%', 'rgba(12,23,17,0) 37%, rgba(12,23,17,.92) 44%')
+    s = sub(s, '프로필 링크에서 로킷 다운로드 · iOS', '앱스토어에서 ‘로킷 커플지도’ 검색')
     s = sub(s, '<h2>올겨울 데이트 코스,<span class="g">저장해두고 꺼내보세요</span></h2>',
             '<h2>올겨울 어디부터 갈 거예요?<span class="g">댓글로 알려주세요</span></h2>')
     return s
@@ -69,18 +80,10 @@ def reels(s):
     for cls in ('.head { position: absolute; left: 84px; right: 84px; top: ', '.intro { position: absolute; top: ',
                 '.outro { position: absolute; top: '):
         s = sub(s, cls + '190px', cls + '270px')
-    s = sub(s, 'rgba(15,16,20,.95) 0%, rgba(15,16,20,.6) 14%, rgba(15,16,20,0) 24%',
-            'rgba(15,16,20,.95) 0%, rgba(15,16,20,.6) 18%, rgba(15,16,20,0) 29%')
+    s = sub(s, 'rgba(12,23,17,.95) 0%, rgba(12,23,17,.6) 14%, rgba(12,23,17,0) 24%',
+            'rgba(12,23,17,.95) 0%, rgba(12,23,17,.6) 18%, rgba(12,23,17,0) 29%')
     s = sub(s, '<h2>올겨울 데이트 코스,<span class="g">저장해두고 꺼내보세요</span></h2>',
             '<h2>같이 갈 사람한테<span class="g">‘여기 가자’ 보내보세요</span></h2>')
-    # 첫 화면: 유저가 얻는 것(데이트 장소 고민 해결)부터
-    s = sub(s, '<div class="eyebrow">2026 겨울 데이트 지도</div>', '<div class="eyebrow">2026 서울 크리스마스 마켓 5곳</div>')
-    s = sub(s, f'<span>서울 크리스마스 마켓 5곳</span><span class="g">{HOOK}</span>',
-            '<span>크리스마스 데이트</span><span class="g">어디 갈지 고민 끝</span>')
-    # 엔딩: 로킷이 주는 혜택
-    s = sub(s, '<p>함께 다녀온 곳이 지도 위에 쌓여요<br>크리스마스 마켓에서 올겨울 첫 기록을 남겨보세요</p>',
-            '<p class="ben">' + '<br>'.join(f'<span>✓</span> <b>{a}</b>{b}' for a, b in BENEFITS) + '</p>')
-    s = sub(s, '.end h2 em {', '.end p.ben { line-height: 1.75; font-size: 38px; text-align: left; }\n.end p.ben b { color: #F2F2F3; font-weight: 700; }\n.end p.ben span { color: #6EEAE4; font-weight: 700; }\n.end h2 em {')
     return s
 
 

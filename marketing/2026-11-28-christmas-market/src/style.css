@@ -648,3 +648,336 @@ h1.solo {
   color: #f2f2f3;
   font-weight: 700;
 }
+
+/* ── 크리스마스 테마 (.xmas): 짙은 초록 바탕 + 빨강·금색 포인트 ──
+   블로그용 앱 화면(blog_app.py)은 .xmas 없이 앱 색 그대로 쓴다. */
+.xmas {
+  --x-red: #ff6b5c;
+  --x-red-deep: #d8433a;
+  --x-gold: #f3c77a;
+  --x-cream: #fff3e0;
+  --x-sub: #b9c4b4;
+  --x-dim: #8a9a8c;
+  background:
+    radial-gradient(
+      70% 45% at 100% 100%,
+      rgba(170, 44, 40, 0.3) 0%,
+      rgba(170, 44, 40, 0) 70%
+    ),
+    radial-gradient(120% 70% at 50% 0%, #20402f 0%, #12241b 55%, #0c1711 100%);
+}
+.xmas .lights i {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(26px);
+}
+.xmas .eyebrow {
+  color: var(--x-red);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.xmas h1 span {
+  color: var(--x-cream);
+}
+.xmas h1 .g {
+  color: var(--x-gold);
+}
+.xmas .mapcard .mlabel,
+.xmas .fullmap .mlabel {
+  color: #7f9484;
+  text-shadow:
+    0 0 6px #1b2d25,
+    0 0 6px #1b2d25;
+}
+.xmas .plabel {
+  background: rgba(12, 23, 17, 0.9);
+  border-color: rgba(243, 199, 122, 0.5);
+  color: var(--x-cream);
+}
+.xmas .mapcard {
+  background: #1b2d25;
+  box-shadow:
+    0 0 0 1px rgba(255, 243, 224, 0.12),
+    0 30px 80px rgba(0, 0, 0, 0.45);
+}
+
+/* 커버 */
+.xmas.bleed .bshade {
+  background: linear-gradient(
+    180deg,
+    rgba(12, 23, 17, 0.35) 0%,
+    rgba(12, 23, 17, 0) 18%,
+    rgba(12, 23, 17, 0) 50%,
+    rgba(12, 23, 17, 0.9) 70%,
+    #0c1711 100%
+  );
+}
+.xmas.bleed .be {
+  color: var(--x-red);
+  font-weight: 700;
+}
+.xmas.bleed .btext {
+  bottom: 96px;
+}
+.xmas.bleed h1 {
+  font-size: 78px;
+  white-space: nowrap;
+}
+.xmas.bleed .bsub {
+  margin-top: 26px;
+  font-size: 32px;
+  font-weight: 500;
+  color: var(--x-sub);
+}
+
+/* 코스 장 */
+.course .eyebrow {
+  top: 70px;
+  font-size: 26px;
+  white-space: pre;
+}
+.course h1 {
+  top: 112px;
+  font-size: 58px;
+  line-height: 1.32;
+}
+.course .meta {
+  position: absolute;
+  top: 290px;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+.course .meta span {
+  padding: 10px 22px;
+  border-radius: 40px;
+  background: rgba(255, 243, 224, 0.08);
+  border: 1px solid rgba(255, 243, 224, 0.14);
+  font-size: 25px;
+  font-weight: 600;
+  color: var(--x-cream);
+}
+.course .spin {
+  position: absolute;
+  width: 46px;
+  height: 46px;
+  margin: -23px 0 0 -23px;
+  border-radius: 50%;
+  background: var(--x-red-deep);
+  border: 3px solid var(--x-cream);
+  color: #fff;
+  font-size: 23px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  letter-spacing: 0;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+}
+.course .slabel {
+  position: absolute;
+  padding: 7px 15px;
+  border-radius: 30px;
+  background: rgba(12, 23, 17, 0.92);
+  border: 1px solid rgba(255, 243, 224, 0.22);
+  font-size: 23px;
+  font-weight: 600;
+  color: var(--x-cream);
+  white-space: nowrap;
+}
+.course .slabel.r {
+  transform: translate(34px, -50%);
+}
+.course .slabel.l {
+  transform: translate(calc(-100% - 34px), -50%);
+}
+.course .slabel.t {
+  transform: translate(-50%, calc(-100% - 32px));
+}
+.course .slabel.b {
+  transform: translate(-50%, 32px);
+}
+.course .stops {
+  position: absolute;
+  top: 800px;
+  left: 90px;
+  right: 90px;
+  padding: 10px 40px;
+  border-radius: 40px;
+  background: rgba(255, 243, 224, 0.06);
+  border: 1px solid rgba(255, 243, 224, 0.12);
+}
+.course .stop {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  height: 122px;
+}
+.course .stop + .stop {
+  border-top: 1px solid rgba(255, 243, 224, 0.09);
+}
+.course .num {
+  flex: none;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: var(--x-red-deep);
+  color: #fff;
+  font-size: 23px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  letter-spacing: 0;
+}
+.course .tm {
+  flex: none;
+  width: 92px;
+  font-size: 29px;
+  font-weight: 700;
+  color: var(--x-gold);
+  letter-spacing: 0;
+}
+.course .nm {
+  font-size: 33px;
+  font-weight: 700;
+  color: var(--x-cream);
+  white-space: nowrap;
+}
+.course .nm em {
+  font-style: normal;
+  margin-left: 12px;
+  font-size: 22px;
+  font-weight: 600;
+  color: #9fd3ad;
+  vertical-align: 3px;
+}
+.course .stop.mk .nm em {
+  color: var(--x-red);
+}
+.course .ds {
+  margin-top: 6px;
+  font-size: 25px;
+  font-weight: 500;
+  color: var(--x-sub);
+  white-space: nowrap;
+}
+.course .tip {
+  position: absolute;
+  top: 1206px;
+  left: 0;
+  right: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  justify-content: center;
+  font-size: 26px;
+  color: var(--x-cream);
+  white-space: nowrap;
+}
+.course .tip b {
+  background: var(--x-gold);
+  color: #12241b;
+}
+
+/* 마지막 장 */
+.xmas.cta2 .pre {
+  position: absolute;
+  top: 238px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 30px;
+  font-weight: 600;
+  color: var(--x-gold);
+}
+.xmas.cta2 h1.one {
+  top: 292px;
+  font-size: 64px;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.xmas.cta2 h1.one .sm {
+  font-size: 38px;
+  font-weight: 600;
+  line-height: 1.6;
+  color: var(--x-sub);
+}
+.xmas.cta2 h1.one em {
+  color: var(--x-gold);
+}
+.xmas.cta2 .benefits {
+  top: 424px;
+}
+.xmas.cta2 .benefits li {
+  color: var(--x-sub);
+}
+.xmas.cta2 .benefits li b {
+  color: var(--x-cream);
+}
+.xmas.cta2 .dl {
+  top: 1222px;
+  background: linear-gradient(180deg, #ff8273 0%, #d8433a 100%);
+  color: #fff;
+  box-shadow:
+    0 20px 60px rgba(0, 0, 0, 0.6),
+    0 0 0 10px rgba(12, 23, 17, 0.5);
+}
+/* 코스 지도에서 마켓 자리에 붙는 사진 카드 */
+.course .scard {
+  position: absolute;
+  width: 190px;
+}
+.course .scard.r {
+  transform: translate(38px, -50%);
+}
+.course .scard.l {
+  transform: translate(calc(-100% - 38px), -50%);
+}
+.course .scard .ph {
+  height: 124px;
+  border-radius: 22px;
+  border: 3px solid var(--x-cream);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+}
+.course .scard span {
+  position: relative;
+  left: 50%;
+  display: block;
+  width: max-content;
+  margin-top: -20px;
+  transform: translateX(-50%);
+  padding: 7px 15px;
+  border-radius: 30px;
+  background: rgba(12, 23, 17, 0.94);
+  border: 1px solid rgba(243, 199, 122, 0.55);
+  font-size: 23px;
+  font-weight: 600;
+  color: var(--x-cream);
+  white-space: nowrap;
+}
+/* 폰 목업: 최신 앱 지도 화면 (무채색 행정구역 지도, 사진 위 흰 지역명) */
+.rname {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font-size: 24px;
+  font-weight: 700;
+  color: #fff;
+  white-space: nowrap;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
+}
+.xmas .screen {
+  background: #2c2d33;
+}
+.xmas .screen .mlabel {
+  color: #525156;
+  font-weight: 700;
+  text-shadow: none;
+}
+
+/* 실제 앱 캡처를 폰 프레임에 넣을 때 */
+.screen .shot {
+  display: block;
+  width: 100%;
+}
