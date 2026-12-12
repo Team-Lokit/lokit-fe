@@ -4,7 +4,7 @@ import { MAP_BASE_STYLE } from '@/constants/map';
 export const Wrapper = styled.div`
   width: 100%;
   height: 100dvh;
-  background-color: ${MAP_BASE_STYLE.WATER_COLOR};
+  background-color: ${MAP_BASE_STYLE.REGION_FILL_COLOR};
 
   .mapboxgl-canvas {
     opacity: 0;
