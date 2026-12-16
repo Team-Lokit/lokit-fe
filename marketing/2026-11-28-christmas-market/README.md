@@ -94,7 +94,7 @@ python3 render.py blog      # output/blog/jamsil.html + 사진 (네이버 블로
 
 ### 블로그 3편: 하루 동선 (`src/blog/day.md`)
 
-같은 하루 동선을 네이버 블로그 글로 옮겼습니다. 2026-12-16에 올렸습니다. `cd src && python3 blog_html.py blog/day.md`를 돌리면 `output/blog/day.html`(붙여 넣기용)이 나옵니다.
+같은 하루 동선을 네이버 블로그 글로 옮겼습니다. 2026-12-16에 올렸습니다: https://blog.naver.com/lokit_couple_map/224519382215 `cd src && python3 blog_html.py blog/day.md`를 돌리면 `output/blog/day.html`(붙여 넣기용)이 나옵니다.
 
 - 키워드: "크리스마스 데이트 코스"를 메인으로 두고, 롱테일 "크리스마스 밥집", "광화문 저녁"을 노립니다.
 - 사진: 처음엔 Shorts의 AI 커플 사진을 썼다가, 블로그는 장소 정보를 찾는 글이라 위키미디어 공용의 실제 장소 사진으로 바꿨습니다 (아래 "사진 출처"). 앱 화면과 대표사진의 지도 속 작은 사진만 AI 예시 이미지라서, 캡션 대신 네이버 에디터에서 두 장(`thumb-day.png`, `lokit-app-day.png`)에 사진별 **'AI 활용' 설정을 켭니다**.
