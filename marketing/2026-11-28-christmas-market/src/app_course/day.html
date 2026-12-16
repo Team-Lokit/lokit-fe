@@ -1,0 +1,135 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>로킷 shorts_day</title>
+<!--
+  하루 동선 Shorts: 실제 앱 지도 캡처(shots/) 위에 커플 시점 사진(photos/ai/, AI 생성 예시)이
+  한 장씩 떴다가 그 동 자리로 날아가 지도에 그려진다. render(t) 로 프레임을 찍는다 (첫 프레임 = 끝 프레임).
+  python3 ../render.py shorts-day [--at 0 4 8]
+-->
+<link rel="stylesheet" href="../../../common/brand/brand.css">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 1080px; height: 1920px; overflow: hidden; background: #2A2C33; }
+body { font-family: Pretendard, sans-serif; color: #FFF3E0; letter-spacing: -0.02em; -webkit-font-smoothing: antialiased; }
+.bg { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; transform-origin: 0 0; will-change: transform, opacity; }
+.shade { position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(180deg, rgba(20,21,26,.96) 0%, rgba(20,21,26,.82) 22%, rgba(20,21,26,0) 36%, rgba(20,21,26,0) 72%, rgba(20,21,26,.75) 86%, rgba(20,21,26,.9) 100%); }
+.top { position: absolute; left: 84px; right: 84px; top: 290px; }
+.say { margin-top: 26px; font-size: 76px; font-weight: 700; line-height: 1.3; white-space: pre-line; }
+h1 { font-size: 88px; font-weight: 700; line-height: 1.3; }
+h1 span { display: block; white-space: nowrap; }
+.g { color: #F3C77A; }
+.photo { position: absolute; left: 190px; top: 760px; width: 700px; height: 700px; border-radius: 28px; overflow: hidden;
+  box-shadow: 0 0 0 10px #FFF3E0, 0 40px 120px rgba(0,0,0,.6); transform-origin: 50% 50%; will-change: transform, opacity; }
+.photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.end { position: absolute; inset: 0; background: rgba(20,21,26,.86); display: flex; flex-direction: column; align-items: center; padding-top: 600px; }
+.end .icon { width: 132px; height: 132px; border-radius: 32px; background: #1E1F27; display: grid; place-items: center;
+  box-shadow: 0 0 0 2px #2B2C33 inset, 0 30px 100px rgba(110,234,228,.16); }
+.end .icon svg { width: 84px; height: 84px; }
+.end h2 { margin-top: 56px; font-size: 76px; font-weight: 700; line-height: 1.3; text-align: center; }
+.end h2 em { font-style: normal; color: #F3C77A; display: block; margin-top: 14px; font-size: 58px; white-space: nowrap; }
+.end .dl { margin-top: 80px; padding: 30px 56px; border-radius: 70px; background: linear-gradient(180deg, #FF8273 0%, #D8433A 100%);
+  color: #fff; font-size: 38px; font-weight: 700; }
+/* 자막 아래 배치 (기본, ?top 이면 위): 유튜브 오른쪽 버튼(x 930~)과 아래 제목줄(y 1435~)을 피한다 */
+body.low .shade { background: linear-gradient(180deg, rgba(20,21,26,.55) 0%, rgba(20,21,26,0) 12%, rgba(20,21,26,0) 50%, rgba(20,21,26,.88) 62%, rgba(20,21,26,.92) 100%); }
+body.low .top { top: auto; bottom: 500px; left: 110px; right: 110px; text-align: center; }
+body.low .say .g { white-space: nowrap; }
+body.low .say { font-size: 70px; }
+body.low h1 { font-size: 70px; letter-spacing: -0.035em; }
+body.low .photo { top: 420px; }
+.mark { position: absolute; left: 64px; top: 150px; display: none; align-items: center; gap: 14px; opacity: .8;
+  font-size: 36px; font-weight: 700; color: #FFF3E0; }
+.mark i { width: 56px; height: 56px; border-radius: 14px; background: #1E1F27; display: grid; place-items: center; box-shadow: 0 0 0 2px #2B2C33 inset; }
+.mark svg { width: 36px; height: 36px; }
+body.mark-on .mark { display: flex; }
+</style></head><body>
+<img class="bg" id="bgA"><img class="bg" id="bgB">
+<div class="shade"></div>
+<div class="photo" id="photo"><img id="pimg"></div>
+<div class="top" id="top"></div>
+<div class="mark" id="mark"><i><svg viewBox="300 280 430 460"><path fill="#fff" d="M334,293H407Q425,293 425,311V588Q425,620 457,620H528Q508,640 508,671Q508,702 538,722H412Q316,722 316,626V311Q316,293 334,293Z"/><circle cx="643" cy="667" r="66" fill="#6EEAE4"/></svg></i>로킷 커플지도</div>
+<div class="end" id="end"><div class="icon"><svg viewBox="300 280 430 460"><path fill="#fff" d="M334,293H407Q425,293 425,311V588Q425,620 457,620H528Q508,640 508,671Q508,702 538,722H412Q316,722 316,626V311Q316,293 334,293Z"/><circle cx="643" cy="667" r="66" fill="#6EEAE4"/></svg></div>
+  <h2>애인한테 바로 보내기 🤍<em>24일이야, 25일이야? 댓글로 골라줘</em></h2>
+  <div class="dl">앱스토어에서 ‘로킷’ 검색</div></div>
+<script>
+// 배경 지도: dy 는 위 자막과 겹치지 않게 아래로 내린 만큼 (위쪽 빈 곳은 그라데이션으로 덮인다)
+const Q = new URLSearchParams(location.search);
+const LOW = !Q.has('top');  // 기본: 자막 아래·가운데 (?top 이면 예전처럼 위)
+if (LOW) document.body.classList.add('low');
+if (!Q.has('nomark')) document.body.classList.add('mark-on');  // 왼쪽 위 작은 로고 (?nomark 이면 뺌)
+const LIFT = LOW ? { j: -200, c: -490, a: -60 } : { j: 0, c: 0, a: 0 };  // 자막이 아래면 지도는 위로
+const CY = LOW ? 770 : 1110;  // 사진 카드 중심 y
+const SHOT = { j0: ['shots/jayang_0.png', 0 + LIFT.j], j1: ['shots/jayang_1.png', 0 + LIFT.j], c1: ['shots/center_1.png', 230 + LIFT.c], c2: ['shots/center_2.png', 230 + LIFT.c], c3: ['shots/center_3.png', 230 + LIFT.c],
+  c4: ['shots/center_4.png', 230 + LIFT.c], c5: ['shots/center_5.png', 230 + LIFT.c], all: ['shots/all_5.png', 120 + LIFT.a] };
+// to: 사진이 날아갈 동의 화면 좌표 (캡처 기준, dy 포함 전)
+const S = [
+  { bg: 'j1', from: 'j0', photo: 'photos/ai/01-hangang.jpg', to: [475, 960], say: '4시 반엔 뚝섬 한강에서\n노을 보며 라떼 마시기 🤍' },
+  { bg: 'c2', from: 'c1', lead: 'j1', photo: 'photos/ai/02-ornaments.jpg', to: [400, 1288], say: '6시엔 신세계 마켓에서\n트리 장식 골라주기 🎄' },
+  { bg: 'c3', from: 'c2', photo: 'photos/ai/03-mandu.jpg', to: [627, 1027], say: '7시엔 명동교자 가서\n만두 나눠 먹자 🥟' },
+  { bg: 'c4', from: 'c3', photo: 'photos/ai/04-gwanghwamun.jpg', to: [235, 675], say: '8시 반엔 광화문 마켓,\n트리 앞에서 한 바퀴 ✨' },
+  { bg: 'c5', from: 'c4', photo: 'photos/ai/05-cheonggye.jpg', to: [821, 701], say: '9시 반엔 청계천 따라\n천천히 걸어가자 🤍' },
+];
+const INTRO = 2.6, SC = 3.9, MAP = 3.0, END = 3.0, BACK = 0.6;
+const T_SC = INTRO, T_MAP = INTRO + S.length * SC, T_END = T_MAP + MAP, DUR = T_END + END + BACK;
+window.DURATION = DUR;
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const ease = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+const seg = (t, a, b) => ease(clamp((t - a) / (b - a)));
+const $ = id => document.getElementById(id);
+const bgA = $('bgA'), bgB = $('bgB'), photo = $('photo'), pimg = $('pimg'), top_ = $('top'), end = $('end');
+const pre = []; Object.values(SHOT).forEach(([s]) => { const i = new Image(); i.src = s; pre.push(i); });
+S.forEach(s => { const i = new Image(); i.src = s.photo; pre.push(i); });
+
+function bg(el, key, o, scale = 1, ox = 540, oy = 960) {
+  const [src, dy] = SHOT[key];
+  if (el.getAttribute('src') !== src) el.setAttribute('src', src);
+  el.style.opacity = o;
+  // (ox, oy) 를 중심으로 scale
+  el.style.transform = `translate(${ox - ox * scale}px, ${oy - oy * scale + dy}px) scale(${scale})`;
+}
+let lastTop = null;
+function setTop(html, o) {
+  if (lastTop !== html) { top_.innerHTML = html; lastTop = html; }
+  top_.style.opacity = o;
+  top_.style.transform = `translateY(${(1 - o) * 24}px)`;
+}
+const HOOK = '<h1><span>크리스마스 데이트 코스 🎄</span><span class="g">아직 못 정했으면 이대로 가자 🤍</span></h1>';
+
+function render(t) {
+  if (Q.has('thumb')) {                             // 썸네일: 하루 동선이 다 그려진 지도 + 첫 장 문구
+    photo.style.opacity = 0; end.style.opacity = 0;
+    bg(bgA, 'c5', 1); bg(bgB, 'c5', 0); setTop(HOOK, 1); return;
+  }
+  t = ((t % DUR) + DUR) % DUR;
+  photo.style.opacity = 0; end.style.opacity = 0;
+  if (t < T_SC) {                                   // 인트로: 빈 지도 + 두 줄
+    const k = t / T_SC;
+    bg(bgA, 'j0', 1, 1 + .02 * k); bg(bgB, 'j0', 0);
+    setTop(HOOK, 1 - seg(t, T_SC - .3, T_SC));
+  } else if (t < T_MAP) {                           // 장면 5개
+    const i = Math.floor((t - T_SC) / SC), u = t - T_SC - i * SC, s = S[i];
+    const swap = seg(u, 2.05, 2.75);                // 지도: 이전 → 이 사진이 그려진 지도
+    if (s.lead && u < .5) { bg(bgA, s.lead, 1); bg(bgB, s.from, seg(u, 0, .5)); }  // 동네가 바뀌면 지도부터 넘긴다
+    else { bg(bgA, s.from, 1); bg(bgB, s.bg, swap); }
+    // 사진: 떠오름 → 머묾 → 동 자리로 날아가며 작아짐
+    const inn = seg(u, 0, .45), fly = seg(u, 1.9, 2.7);
+    const [tx, ty] = s.to, dy = SHOT[s.bg][1];
+    const cx = 540 + (tx - 540) * fly, cy = CY + (ty + dy - CY) * fly;
+    const sc = (0.9 + .1 * inn) * (1 - .86 * fly);
+    pimg.getAttribute('src') !== s.photo && pimg.setAttribute('src', s.photo);
+    photo.style.opacity = inn * (1 - seg(u, 2.35, 2.75));
+    photo.style.transform = `translate(${cx - 540}px, ${cy - CY + (1 - inn) * 40}px) scale(${sc}) rotate(${(-2 + 2 * fly) * (i % 2 ? -1 : 1)}deg)`;
+    const tin = seg(u, 0, .35), tout = i === S.length - 1 ? 1 - seg(u, SC - .3, SC) : 1 - seg(u, SC - .25, SC);
+    setTop(`<div class="say" style="margin-top:0">${s.say}</div>`, Math.min(tin, tout));
+  } else if (t < T_END) {                           // 전체 지도로 줌아웃
+    const u = t - T_MAP, z = seg(u, 0, 1.2);
+    bg(bgA, 'c5', 1 - z, 1 - .55 * z, 540, 960);
+    bg(bgB, 'all', z, 1.9 - .9 * z, 259, 835);
+    setTop('<div class="say" style="margin-top:0">오늘 찍은 사진 올리면\n<span class="g">우리 하루가 지도에 그려져 📍</span></div>', seg(u, .5, .9) * (1 - seg(u, MAP - .3, MAP)));
+  } else {                                          // 끝 카드 → 인트로로 돌아가기
+    const u = t - T_END;
+    bg(bgA, 'all', 1); bg(bgB, 'j0', seg(u, END, END + BACK));
+    end.style.opacity = seg(u, 0, .4) * (1 - seg(u, END, END + BACK));
+    setTop(HOOK, seg(u, END, END + BACK));
+  }
+}
+render(0);
+</script></body></html>

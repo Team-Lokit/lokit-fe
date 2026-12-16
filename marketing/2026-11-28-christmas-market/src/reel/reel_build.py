@@ -5,7 +5,7 @@
 render(t) 로 t초 시점 화면을 그리고, 프레임 캡처 후 ffmpeg 으로 묶는다.
 photos/<key>.jpg 를 실사진으로 바꾸면 그대로 반영된다.
 """
-import importlib.util, json, os
+import importlib.util, json, os, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -15,8 +15,38 @@ spec.loader.exec_module(cb)
 
 w, SGG = cb.w, cb.SGG
 
-# 서쪽 → 동쪽 순서로 카메라 이동
-ORDER = ['thehyundai', 'gwanghwamun', 'shinsegae', 'hangang', 'jamsil']
+# 변형: python3 reel_build.py [main|sameday]
+#   main    : 마켓 5곳 (reel.html)
+#   sameday : 예약 없이 가는 크리스마스 당일 코스 3곳 (reel_sameday.html). 잠실·더현대는 예약 또는 현장 대기라 뺀다.
+# ORDER는 서쪽 → 동쪽 순서 (카메라 이동)
+VARIANTS = {
+    'main': dict(order=['thehyundai', 'gwanghwamun', 'shinsegae', 'hangang', 'jamsil'],
+                 eyebrow='2026 서울 크리스마스 마켓 5곳', h1=('크리스마스 데이트 코스', '아직도 고민 중이세요?'),
+                 out='reel.html'),
+    'sameday': dict(order=['gwanghwamun', 'shinsegae', 'hangang'],
+                    eyebrow='2026 크리스마스 당일 데이트 코스', h1=('예약 다 놓쳤다면?', '예약 없이 가는 3곳'),
+                    out='reel_sameday.html'),
+    # sameday와 같은 코스를 애인에게 말하듯이 (유니플 "애인에게 말하기" 유형). 다녀온 척하는 후기 문장은 쓰지 않는다.
+    # 첫 화면은 두 줄만 (eyebrow 없음). 장소마다 화면에는 이름 + 시간 한 줄(facts) + 말하는 자막 한 줄(says)만 둔다.
+    # says는 코스 순서대로 한 문장씩 바뀐다. 시간·가격은 build.py MARKETS와 같게 둔다. 이모지는 🤍·📍 위주.
+    'casual': dict(order=['gwanghwamun', 'shinsegae', 'hangang'],
+                   eyebrow=None, h1=('크리스마스 마켓 예약 🥲', '못 했어도 그냥 가자 🤍'),
+                   out='reel_casual.html', step=6.6,
+                   facts={'gwanghwamun': '24일 22:00 · 25일 22:30까지 · 무료',
+                          'shinsegae': '24일 20:00 · 25일 20:30까지 · 무료',
+                          'hangang': '12.24 – 27 · 13:00 – 21:00 · 무료'},
+                   says={'gwanghwamun': ['6시엔 평가옥에서\n어복쟁반 나눠 먹고 🤍',
+                                         '7시 반엔 15m 트리 앞에서\n사진 한 장 남기자 📍',
+                                         '9시엔 청계천 불빛\n따라 걷자 ✨'],
+                         'shinsegae': ['5시 반엔 마켓에서\n트리 장식 하나씩 골라주기 🎄',
+                                       '7시엔 명동교자,\n칼국수랑 만두 나눠 먹자 🤍',
+                                       '8시엔 더 스팟 패뷸러스에서\n티라미수 하나 ✨'],
+                         'hangang': ['3시 반, 아드프커피에서\n크림라떼로 몸 녹이고',
+                                     '4시 반엔 한강 마켓에서\n같이 노을 보자 🤍',
+                                     '6시 반엔 릴버거로\n든든하게 마무리 📍']}),
+}
+V = VARIANTS[sys.argv[1] if len(sys.argv) > 1 else 'main']
+ORDER = V['order']
 by_key = {m['key']: m for m in cb.MARKETS}
 
 regions = []
@@ -29,7 +59,8 @@ for k in ORDER:
     d = ''.join('M' + 'L'.join(f'{x:.3f},{y:.3f}' for x, y in r) + 'Z' for r in rings)
     regions.append(dict(key=k, d=d, bbox=[min(xs), min(ys), max(xs), max(ys)],
                         name=m['name'], date=m['meta'][0], sub=' · '.join(m['meta'][1:]),
-                        stops=[[c['t'], c['name'], c['desc']] for c in m['course']]))
+                        stops=[[c['t'], c['name'], c['desc']] for c in m['course']],
+                        says=V.get('says', {}).get(k), fact=V.get('facts', {}).get(k)))
 NSTOP = max(len(r['stops']) for r in regions)
 
 svg_regions = ''
@@ -61,6 +92,7 @@ body {{ font-family: Pretendard, sans-serif; color: #FFF3E0; letter-spacing: -0.
 .foot .d {{ font-size: 72px; font-weight: 700; letter-spacing: -0.03em; color: #F3C77A; line-height: 1.05; }}
 .foot .s {{ margin-top: 12px; font-size: 36px; font-weight: 600; color: #B9C4B4; }}
 .srow {{ display: flex; align-items: center; gap: 22px; height: 164px; white-space: nowrap; }}
+.say {{ margin-top: 60px; font-size: 60px; font-weight: 700; line-height: 1.4; color: #FFF3E0; white-space: pre-line; }}
 .srow:first-child {{ margin-top: 40px; }}
 .srow b {{ flex: none; width: 54px; height: 54px; border-radius: 50%; background: #D8433A; color: #fff; font-size: 28px;
   display: grid; place-items: center; letter-spacing: 0; }}
@@ -102,11 +134,11 @@ body {{ font-family: Pretendard, sans-serif; color: #FFF3E0; letter-spacing: -0.
   {svg_regions}
 </svg>
 <div class="shade"></div>
-<div class="intro" id="intro"><div class="eyebrow">2026 서울 크리스마스 마켓 5곳</div>
-  <h1><span>크리스마스 데이트 코스</span><span class="g">아직도 고민 중이세요?</span></h1></div>
+<div class="intro" id="intro">{f'<div class="eyebrow">{V["eyebrow"]}</div>' if V['eyebrow'] else ''}
+  <h1><span>{V['h1'][0]}</span><span class="g">{V['h1'][1]}</span></h1></div>
 <div class="head" id="head"><div class="n" id="cn"></div><div class="t" id="ct"></div></div>
 <div class="foot" id="foot"><div class="d" id="cd"></div><div class="s" id="cs"></div>
-  {''.join(f'<div class="srow" id="s{j}"><b>{j + 1}</b><i></i><div><div class="nm"></div><div class="ds"></div></div></div>' for j in range(NSTOP))}</div>
+  {''.join(f'<div class="srow" id="s{j}"><b>{j + 1}</b><i></i><div><div class="nm"></div><div class="ds"></div></div></div>' for j in range(NSTOP))}<div class="say" id="say"></div></div>
 <div class="outro" id="outro"><h2>올겨울 데이트 코스,<span class="g">저장해두고 꺼내보세요</span></h2></div>
 <div class="end" id="end"><div class="icon">{cb.L_ICON}</div>
   <div class="pre">다녀온 크리스마스 코스, 오래 꺼내 보려면</div>
@@ -131,7 +163,8 @@ function camFor(r) {{
   return {{ cx: (x0 + x1) / 2, cy: (y0 + y1) / 2 + (H / 2 - 770) / k, vw }};
 }}
 const CAMS = R.map(camFor);
-const T0 = 2.4, STEP = 4.6, TOUT = T0 + STEP * R.length, TEND = TOUT + 2.4;
+const STEP_ = {V.get('step', 4.6)};
+const T0 = 2.4, STEP = STEP_, TOUT = T0 + STEP * R.length, TEND = TOUT + 2.4;
 const DURATION = TEND + 2.4;
 
 function camAt(t) {{
@@ -175,11 +208,19 @@ function render(t) {{
     const r = R[i];
     document.getElementById('cn').textContent = `${{i + 1}} / ${{R.length}}`;
     document.getElementById('ct').textContent = r.name;
-    document.getElementById('cd').textContent = r.date;
-    document.getElementById('cs').textContent = r.sub;
+    document.getElementById('cd').textContent = r.fact ? '' : r.date;
+    document.getElementById('cs').textContent = r.fact || r.sub;
+    const say = document.getElementById('say');
+    if (r.says) {{  // 말하는 자막: 코스를 한 문장씩
+      const SAY = (STEP - 0.8 - 0.25) / r.says.length, u = t - s - 0.8;
+      const j = Math.max(0, Math.min(r.says.length - 1, Math.floor(u / SAY)));
+      const q = u < 0 ? 0 : ease(prog(u - j * SAY, 0, 0.3));
+      say.textContent = r.says[j]; say.style.opacity = q; say.style.transform = `translateY(${{(1 - q) * 24}}px)`;
+    }} else say.style.opacity = 0;
     for (let j = 0; j < {NSTOP}; j++) {{
       const el = document.getElementById('s' + j), st = r.stops[j];
-      if (!st) {{ el.style.opacity = 0; continue; }}
+      el.style.display = r.says ? 'none' : '';  // 말하는 자막일 땐 코스 목록 자리를 비운다
+      if (!st || r.says) {{ el.style.opacity = 0; continue; }}
       el.children[1].textContent = st[0]; el.querySelector('.nm').textContent = st[1]; el.querySelector('.ds').textContent = st[2];
       const q = ease(prog(t, s + 0.8 + 0.2 * j, s + 1.15 + 0.2 * j));  // 코스가 한 줄씩 올라온다
       el.style.opacity = q; el.style.transform = `translateY(${{(1 - q) * 30}}px)`;
@@ -206,5 +247,5 @@ function render(t) {{
 window.DURATION = DURATION;
 render(0);
 </script></body></html>'''
-open(os.path.join(HERE, 'reel.html'), 'w').write(html)
-print('reel.html written')
+open(os.path.join(HERE, V['out']), 'w').write(html)
+print(V['out'] + ' written')

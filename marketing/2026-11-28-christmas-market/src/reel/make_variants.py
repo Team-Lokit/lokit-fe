@@ -26,8 +26,8 @@ def common(s):
     # 후킹 문구는 한 줄 유지
     s = sub(s, '.intro h1 span { display: block;', '.intro h1 span { display: block; white-space: nowrap;')
     # 끝에서 첫 화면으로 돌아가는 루프 구간
-    s = sub(s, 'const T0 = 2.4, STEP = 4.6, TOUT = T0 + STEP * R.length, TEND = TOUT + 2.4;\nconst DURATION = TEND + 2.4;',
-            'const T0 = 2.4, STEP = 4.6, TOUT = T0 + STEP * R.length, TEND = TOUT + 2.4;\n'
+    s = sub(s, 'const T0 = 2.4, STEP = STEP_, TOUT = T0 + STEP * R.length, TEND = TOUT + 2.4;\nconst DURATION = TEND + 2.4;',
+            'const T0 = 2.4, STEP = STEP_, TOUT = T0 + STEP * R.length, TEND = TOUT + 2.4;\n'
             'const TL0 = TEND + 2.4, TL1 = TL0 + 0.6;\nconst DURATION = TL1 + 0.1;\n'
             'const START = { cx: FULL.cx, cy: FULL.cy, vw: FULL.vw * 1.06 };')
     # 인트로 동안 천천히 줌인 (정지화면처럼 보이지 않게)
@@ -88,8 +88,26 @@ def reels(s):
 
 
 if __name__ == '__main__':
-    base = common(open(os.path.join(HERE, 'reel.html')).read())
-    for name, fn in (('shorts', shorts), ('reels', reels)):
+    import sys
+    # python3 make_variants.py sameday → reel_sameday.html에서 shorts_sameday.html만 만든다
+    v = sys.argv[1] if len(sys.argv) > 1 else 'main'
+    if v == 'main':
+        base = common(open(os.path.join(HERE, 'reel.html')).read())
+        targets = (('shorts', shorts), ('reels', reels))
+    else:
+        base = common(open(os.path.join(HERE, f'reel_{v}.html')).read())
+        targets = ((f'shorts_{v}', shorts),)
+    # 변형별 아웃트로·엔딩 문구 (shorts()가 바꾼 뒤에 덮어쓴다)
+    # casual: 첫 화면은 두 줄이라 한 줄에 이모지까지 들어가게 글자를 줄인다. 아웃트로는 애인에게 공유 + 댓글 유도.
+    # (Shorts는 설명란·댓글 링크가 안 눌려서 "댓글 달면 링크" 대신 앱스토어 검색 버튼을 그대로 둔다)
+    EXTRA = {'casual': [('.intro h1 {{ margin-top: 16px; font-size: 92px;'.replace('{{', '{'),
+                         '.intro h1 { margin-top: 0; font-size: 84px;'),
+                        ('<h2>올겨울 어디부터 갈 거예요?<span class="g">댓글로 알려주세요</span></h2>',
+                         '<h2 style="font-size:76px">애인한테 바로 보내기 🤍<span class="g">언제 갈지 댓글로 정하자</span></h2>'),
+                        ('다녀온 크리스마스 코스, 오래 꺼내 보려면', '다녀와서 찍은 사진은 여기 올려두자 📍')]}
+    for name, fn in targets:
         out = fn(base).replace('<title>로킷 릴스</title>', f'<title>로킷 {name}</title>')
+        for a, b in EXTRA.get(v, []):
+            out = sub(out, a, b)
         open(os.path.join(HERE, f'{name}.html'), 'w').write(out)
         print(f'{name}.html written')

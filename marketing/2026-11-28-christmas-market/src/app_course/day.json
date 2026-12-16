@@ -1,0 +1,59 @@
+{
+  "views": {
+    "all": {
+      "latitude": 37.553,
+      "longitude": 127.017,
+      "zoom": 11.0,
+      "bbox": 0.13
+    },
+    "jayang": {
+      "latitude": 37.534,
+      "longitude": 127.066,
+      "zoom": 12.7,
+      "bbox": 0.13
+    },
+    "center": {
+      "latitude": 37.566,
+      "longitude": 126.982,
+      "zoom": 12.7,
+      "bbox": 0.13
+    }
+  },
+  "stops": [
+    {
+      "emd": "11215847",
+      "name": "자양4동",
+      "photo": "ai/01-hangang.jpg",
+      "lat": 37.5304,
+      "lng": 127.0655
+    },
+    {
+      "emd": "11140540",
+      "name": "회현동",
+      "photo": "ai/02-ornaments.jpg",
+      "lat": 37.561,
+      "lng": 126.9812
+    },
+    {
+      "emd": "11140550",
+      "name": "명동",
+      "photo": "ai/03-mandu.jpg",
+      "lat": 37.561,
+      "lng": 126.9861
+    },
+    {
+      "emd": "11110530",
+      "name": "사직동",
+      "photo": "ai/04-gwanghwamun.jpg",
+      "lat": 37.572,
+      "lng": 126.9769
+    },
+    {
+      "emd": "11110615",
+      "name": "종로1·2·3·4가동",
+      "photo": "ai/05-cheonggye.jpg",
+      "lat": 37.5692,
+      "lng": 126.978
+    }
+  ]
+}
