@@ -40,6 +40,11 @@ body.low .photo { top: 420px; }
 .mark i { width: 56px; height: 56px; border-radius: 14px; background: #1E1F27; display: grid; place-items: center; box-shadow: 0 0 0 2px #2B2C33 inset; }
 .mark svg { width: 36px; height: 36px; }
 body.mark-on .mark { display: flex; }
+/* 끝 화면: 사진이 쌓인 지도는 위에 그대로 보이고, 글자는 아래에 */
+body.low .end { background: linear-gradient(180deg, rgba(20,21,26,0) 0%, rgba(20,21,26,0) 44%, rgba(20,21,26,.9) 56%, rgba(20,21,26,.95) 100%); padding-top: 1010px; }
+body.low .end .icon { display: none; }
+body.low .end h2 { margin-top: 0; font-size: 70px; }
+body.low .end .dl { margin-top: 48px; }
 </style></head><body>
 <img class="bg" id="bgA"><img class="bg" id="bgB">
 <div class="shade"></div>
@@ -56,7 +61,8 @@ const LOW = !Q.has('top');  // 기본: 자막 아래·가운데 (?top 이면 예
 if (LOW) document.body.classList.add('low');
 if (!Q.has('nomark')) document.body.classList.add('mark-on');  // 왼쪽 위 작은 로고 (?nomark 이면 뺌)
 const LIFT = LOW ? { j: -200, c: -490, a: -60 } : { j: 0, c: 0, a: 0 };  // 자막이 아래면 지도는 위로
-const CY = LOW ? 770 : 1110;  // 사진 카드 중심 y
+const CY = LOW ? 770 : 1110;
+const OUT_LIFT = LOW ? -170 : 0;  // 마지막 지도는 조금 더 올려 회현동 사진이 끝 화면 글자에 덜 가리게  // 사진 카드 중심 y
 const SHOT = { j0: ['shots/jayang_0.png', 0 + LIFT.j], j1: ['shots/jayang_1.png', 0 + LIFT.j], c1: ['shots/center_1.png', 230 + LIFT.c], c2: ['shots/center_2.png', 230 + LIFT.c], c3: ['shots/center_3.png', 230 + LIFT.c],
   c4: ['shots/center_4.png', 230 + LIFT.c], c5: ['shots/center_5.png', 230 + LIFT.c], all: ['shots/all_5.png', 120 + LIFT.a] };
 // to: 사진이 날아갈 동의 화면 좌표 (캡처 기준, dy 포함 전)
@@ -78,12 +84,12 @@ const bgA = $('bgA'), bgB = $('bgB'), photo = $('photo'), pimg = $('pimg'), top_
 const pre = []; Object.values(SHOT).forEach(([s]) => { const i = new Image(); i.src = s; pre.push(i); });
 S.forEach(s => { const i = new Image(); i.src = s.photo; pre.push(i); });
 
-function bg(el, key, o, scale = 1, ox = 540, oy = 960) {
+function bg(el, key, o, scale = 1, ox = 540, oy = 960, ey = 0) {
   const [src, dy] = SHOT[key];
   if (el.getAttribute('src') !== src) el.setAttribute('src', src);
   el.style.opacity = o;
   // (ox, oy) 를 중심으로 scale
-  el.style.transform = `translate(${ox - ox * scale}px, ${oy - oy * scale + dy}px) scale(${scale})`;
+  el.style.transform = `translate(${ox - ox * scale}px, ${oy - oy * scale + dy + ey}px) scale(${scale})`;
 }
 let lastTop = null;
 function setTop(html, o) {
@@ -99,6 +105,8 @@ function render(t) {
     bg(bgA, 'c5', 1); bg(bgB, 'c5', 0); setTop(HOOK, 1); return;
   }
   t = ((t % DUR) + DUR) % DUR;
+  // 왼쪽 위 로고: 마지막 지도부터는 사진과 겹쳐 빼고, 처음으로 돌아갈 때 다시 보인다
+  $('mark').style.opacity = .8 * (t < T_MAP ? 1 : t < T_END ? 1 - seg(t, T_MAP, T_MAP + .6) : seg(t, T_END + END, DUR));
   photo.style.opacity = 0; end.style.opacity = 0;
   if (t < T_SC) {                                   // 인트로: 빈 지도 + 두 줄
     const k = t / T_SC;
@@ -119,14 +127,13 @@ function render(t) {
     photo.style.transform = `translate(${cx - 540}px, ${cy - CY + (1 - inn) * 40}px) scale(${sc}) rotate(${(-2 + 2 * fly) * (i % 2 ? -1 : 1)}deg)`;
     const tin = seg(u, 0, .35), tout = i === S.length - 1 ? 1 - seg(u, SC - .3, SC) : 1 - seg(u, SC - .25, SC);
     setTop(`<div class="say" style="margin-top:0">${s.say}</div>`, Math.min(tin, tout));
-  } else if (t < T_END) {                           // 전체 지도로 줌아웃
-    const u = t - T_MAP, z = seg(u, 0, 1.2);
-    bg(bgA, 'c5', 1 - z, 1 - .55 * z, 540, 960);
-    bg(bgB, 'all', z, 1.9 - .9 * z, 259, 835);
+  } else if (t < T_END) {                           // 사진이 다 쌓인 지도에 머물며 천천히 다가간다
+    const u = t - T_MAP;
+    bg(bgA, 'c5', 1, 1 + .06 * (u / (MAP + END)), 540, 640, OUT_LIFT * seg(u, 0, 1)); bg(bgB, 'c5', 0);
     setTop('<div class="say" style="margin-top:0">오늘 찍은 사진 올리면\n<span class="g">우리 하루가 지도에 그려져 📍</span></div>', seg(u, .5, .9) * (1 - seg(u, MAP - .3, MAP)));
   } else {                                          // 끝 카드 → 인트로로 돌아가기
     const u = t - T_END;
-    bg(bgA, 'all', 1); bg(bgB, 'j0', seg(u, END, END + BACK));
+    bg(bgA, 'c5', 1, 1 + .06 * clamp((MAP + u) / (MAP + END)), 540, 640, OUT_LIFT); bg(bgB, 'j0', seg(u, END, END + BACK));
     end.style.opacity = seg(u, 0, .4) * (1 - seg(u, END, END + BACK));
     setTop(HOOK, seg(u, END, END + BACK));
   }
