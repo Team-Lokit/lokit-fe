@@ -208,6 +208,7 @@ python3 marketing/common/metrics.py
 - `YYYY-MM-DD-주제/`: 콘텐츠 하나당 폴더 하나입니다. 날짜는 만들기 시작한 날입니다. 같은 주제를 다시 만들면 폴더를 복사해 새 날짜를 붙입니다.
   - `src/`: 소스
   - `output/`: 결과물. git에 올리지 않고 `src/render.py`로 다시 만듭니다.
+- `research/`: 경쟁 앱 조사 같은 분석 문서입니다. 파일 이름은 `YYYY-MM-DD-주제.md`로 씁니다.
 - `common/`: 공통으로 쓰는 것
   - `brand/`: 폰트, 로고, 아이콘, 색 토큰(`brand.css`)
   - `render.py`: 렌더링 함수
