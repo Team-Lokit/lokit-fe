@@ -94,11 +94,11 @@ python3 render.py blog      # output/blog/jamsil.html + 사진 (네이버 블로
 
 ### 블로그 3편: 하루 동선 (`src/blog/day.md`)
 
-같은 하루 동선을 네이버 블로그 글로 옮겼습니다. `cd src && python3 blog_html.py blog/day.md`를 돌리면 `output/blog/day.html`(붙여 넣기용)이 나옵니다.
+같은 하루 동선을 네이버 블로그 글로 옮겼습니다. 2026-12-16에 올렸습니다. `cd src && python3 blog_html.py blog/day.md`를 돌리면 `output/blog/day.html`(붙여 넣기용)이 나옵니다.
 
 - 키워드: "크리스마스 데이트 코스"를 메인으로 두고, 롱테일 "크리스마스 밥집", "광화문 저녁"을 노립니다.
-- AI 표시: 공정위 지침은 글 매체라면 제목이나 첫 부분에 표시하라고 합니다. 그래서 본문 첫머리에 "AI로 만든 예시 이미지"라고 밝히고, 사진마다 캡션도 붙였습니다.
-- 이미지: 대표사진 `src/blog/images/thumb-day.png`는 Shorts 썸네일을 정사각형으로 자른 것이고, 앱 화면 `src/blog/images/lokit-app-day.png`는 `app_course/shots/center_5.png`를 자른 것입니다. 커플 사진은 `app_course/photos/ai/`를 그대로 씁니다.
+- 사진: 처음엔 Shorts의 AI 커플 사진을 썼다가, 블로그는 장소 정보를 찾는 글이라 위키미디어 공용의 실제 장소 사진으로 바꿨습니다 (아래 "사진 출처"). 앱 화면과 대표사진의 지도 속 작은 사진만 AI 예시 이미지라서, 캡션 대신 네이버 에디터에서 두 장(`thumb-day.png`, `lokit-app-day.png`)에 사진별 **'AI 활용' 설정을 켭니다**.
+- 이미지: 대표사진 `src/blog/images/thumb-day.png`는 `day.html?thumb&sq&nomark`(Shorts 썸네일에서 글자만 110px 올린 것)를 찍어 y 350~1430을 정사각형으로 자른 것이고, 앱 화면 `src/blog/images/lokit-app-day.png`는 `app_course/shots/center_5.png`를 자른 것입니다. 커플 사진은 `app_course/photos/ai/`를 그대로 씁니다.
 - 신세계 본점 마켓 위치(12/10부터 디 에스테이트 1층)는 VisitKorea 영문 안내 기준입니다.
 
 ## 2026-12-16 실험: 당일 코스 Shorts + 블로그 당일 섹션
@@ -281,6 +281,18 @@ python3 render.py shorts-sameday --at 0 4 13.5 21   # 미리보기 (output/frame
 | market-stalls.jpg | 영국 체스터 크리스마스 마켓 부스 (참고 이미지) | Jeff Buck · CC BY-SA 2.0 (작가·라이선스 표기 필수) | [Commons](https://commons.wikimedia.org/wiki/File:Chester_Christmas_Market_2015_-_geograph.org.uk_-_4764340.jpg) |
 | thumb-jamsil.png | 대표사진(검색 썸네일), 1:1 | 직접 제작 (`src/blog_thumb.py` → `output/blog/`), 배경은 lotte-tower-night.jpg | |
 | lokit-app-jamsil.png | 로킷 앱 화면 예시 (송파구에 회전목마 사진) | 직접 제작 (`src/blog_app.py` → `output/blog/`), 지도 속 사진은 carousel.jpg | |
+
+### 블로그 3편 장소 사진 (`src/blog/images/day-*.jpg`, 2026-12-16)
+
+모두 예전 사진이라 캡션에 연도나 "참고 이미지"를 밝힙니다. CC BY-SA는 캡션에 작가·라이선스를 꼭 남깁니다. 긴 변 1280px로 받았습니다.
+
+| 파일                       | 내용                                           | 작가 · 라이선스             | 원본                                                                                                        |
+| -------------------------- | ---------------------------------------------- | --------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| day-hangang-sunset.jpg     | 한강 노을 (여의도 쪽, 뚝섬 아님 · 참고 이미지) | Nidhi Chakma · CC BY-SA 3.0 | [Commons](https://commons.wikimedia.org/wiki/File:Sunset_-_Han_river.jpg)                                   |
+| day-ornaments.jpg          | 서울의 크리스마스 장식 가게 (신세계 아님)      | Daderot · CC0               | [Commons](https://commons.wikimedia.org/wiki/File:Christmas_ornaments_in_Seoul,_South_Korea_-_DSC00723.JPG) |
+| day-myeongdong-kyoja.jpg   | 명동교자 칼국수 (2023)                         | Mobius6 · CC BY-SA 4.0      | [Commons](https://commons.wikimedia.org/wiki/File:Kalguksu_20230430_001.jpg)                                |
+| day-gwanghwamun-market.jpg | 2023 광화문 마켓 전경                          | Smangelda · CC BY-SA 4.0    | [Commons](https://commons.wikimedia.org/wiki/File:2023_광화문_마켓.jpg)                                     |
+| day-cheonggyecheon.jpg     | 서울빛초롱축제 청계천 (2014)                   | Ken Eckert · CC BY-SA 4.0   | [Commons](https://commons.wikimedia.org/wiki/File:Lantern_Festival_Boaters_at_Cheonggyecheon_Stream.jpg)    |
 
 ### 캐러셀·릴스 지도 속 사진 (`src/reel/photos/`, 2026-12-06 교체)
 

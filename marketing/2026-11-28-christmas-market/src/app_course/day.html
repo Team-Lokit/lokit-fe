@@ -35,6 +35,7 @@ body.low .say .g { white-space: nowrap; }
 body.low .say { font-size: 70px; }
 body.low h1 { font-size: 70px; letter-spacing: -0.035em; }
 body.low .photo { top: 420px; }
+body.low.sq .top { bottom: 610px; }  /* ?thumb&sq: 블로그 대표사진(1:1, y 350~1430 자름)용으로 글자를 조금 올림 */
 .mark { position: absolute; left: 64px; top: 150px; display: none; align-items: center; gap: 14px; opacity: .8;
   font-size: 36px; font-weight: 700; color: #FFF3E0; }
 .mark i { width: 56px; height: 56px; border-radius: 14px; background: #1E1F27; display: grid; place-items: center; box-shadow: 0 0 0 2px #2B2C33 inset; }
@@ -59,6 +60,7 @@ body.low .end .dl { margin-top: 48px; }
 const Q = new URLSearchParams(location.search);
 const LOW = !Q.has('top');  // 기본: 자막 아래·가운데 (?top 이면 예전처럼 위)
 if (LOW) document.body.classList.add('low');
+if (Q.has('sq')) document.body.classList.add('sq');
 if (!Q.has('nomark')) document.body.classList.add('mark-on');  // 왼쪽 위 작은 로고 (?nomark 이면 뺌)
 const LIFT = LOW ? { j: -200, c: -490, a: -60 } : { j: 0, c: 0, a: 0 };  // 자막이 아래면 지도는 위로
 const CY = LOW ? 770 : 1110;
