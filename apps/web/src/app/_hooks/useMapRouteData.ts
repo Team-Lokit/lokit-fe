@@ -27,7 +27,7 @@ interface UseMapRouteDataReturn {
   albumDetail: AlbumWithPhotosResponse | undefined | null;
   isAlbumDetailLoading: boolean;
   albumMapInfo: AlbumMapInfoResponse | undefined;
-  mapPins: ReturnType<typeof useMapMe>['mapPins'];
+  mapRegions: ReturnType<typeof useMapMe>['mapRegions'];
   totalHistoryCount: number | undefined;
   profileImageUrl: string | undefined;
   clusterLocationData: LocationInfoResponse | undefined;
@@ -37,7 +37,7 @@ interface UseMapRouteDataReturn {
 /**
  * 지도 표시에 필요한 모든 데이터를 페칭하는 커스텀 훅
  * /map/me 통합 API 사용으로 네트워크 효율성 개선
- * - photos/clusters: useMapMe에서 mapPins로 변환
+ * - 행정구역 클러스터: useMapMe에서 mapRegions로 변환
  * - 선택된 앨범의 상세 정보 및 맵 정보
  * - 클러스터의 위치 및 사진 정보
  */
@@ -54,7 +54,7 @@ export const useMapRouteData = ({
   const { data: albumMapInfo } = useGetAlbumMapInfo(selectedAlbumId ?? 0);
 
   // 앨범, 클러스터 조회
-  const { response: mapMeResponse, mapPins } = useMapMe({
+  const { response: mapMeResponse, mapRegions } = useMapMe({
     longitude: viewState.longitude,
     latitude: viewState.latitude,
     zoom: viewState.zoom,
@@ -92,7 +92,7 @@ export const useMapRouteData = ({
     albumDetail,
     isAlbumDetailLoading,
     albumMapInfo,
-    mapPins,
+    mapRegions,
     totalHistoryCount: mapMeResponse.data?.totalHistoryCount,
     profileImageUrl: mapMeResponse.data?.profileImageUrl,
     clusterLocationData,

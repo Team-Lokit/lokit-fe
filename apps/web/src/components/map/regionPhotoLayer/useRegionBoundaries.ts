@@ -6,7 +6,7 @@ import {
 } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo } from 'react';
 import { MAP_REGION_CONFIG } from '@/constants/map';
-import type { MapPin } from '@/types/map.type';
+import type { MapRegion } from '@/types/map.type';
 import {
   getBoundaryPath,
   projectRegionCollection,
@@ -61,21 +61,19 @@ export const usePrefetchSidoBoundary = () => {
 };
 
 /**
- * 핀(행정구역 클러스터)에 필요한 경계 파일만 불러와 투영된 경계를 반환한다.
+ * 행정구역 클러스터에 필요한 경계 파일만 불러와 투영된 경계를 반환한다.
  *
  * @returns regionsByPath: 경계 파일 경로 → (구역 코드 → 투영된 경계)
  */
-export const useRegionBoundaries = (pins: MapPin[]) => {
+export const useRegionBoundaries = (mapRegions: MapRegion[]) => {
   // 응답이 바뀌어도 필요한 파일 목록이 같으면 같은 참조를 유지한다
   const pathsKey = useMemo(() => {
     const set = new Set<string>();
-    pins.forEach((pin) => {
-      if (pin.regionLevel && pin.regionCode) {
-        set.add(getBoundaryPath(pin.regionLevel, pin.regionCode));
-      }
+    mapRegions.forEach(({ regionLevel, regionCode }) => {
+      if (regionLevel && regionCode) set.add(getBoundaryPath(regionLevel, regionCode));
     });
     return [...set].sort().join('|');
-  }, [pins]);
+  }, [mapRegions]);
   const paths = useMemo(() => (pathsKey ? pathsKey.split('|') : []), [pathsKey]);
 
   const combine = useCallback(

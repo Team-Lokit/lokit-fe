@@ -1,8 +1,8 @@
 import { useCallback, useMemo } from 'react';
 import type { MapMouseEvent } from 'react-map-gl/mapbox';
-import type { MapPin } from '@/types/map.type';
+import type { MapRegion } from '@/types/map.type';
 import type { RegionPhoto } from './RegionPhotoLayer';
-import { findPinAtLngLat, getRegionEntries, getRegionLabel } from './regionPhoto.calc';
+import { findRegionAtLngLat, getRegionEntries, getRegionLabel } from './regionPhoto.calc';
 import { useRegionBoundaries } from './useRegionBoundaries';
 
 interface UseRegionPhotosReturn {
@@ -12,35 +12,39 @@ interface UseRegionPhotosReturn {
   handleRegionClick: (event: MapMouseEvent) => void;
 }
 
-/** 지도 항목을 영역으로 표시하고 클릭 판정을 준비한다. */
+/** 행정구역 클러스터를 영역으로 표시하고 클릭 판정을 준비한다. */
 export const useRegionPhotos = (
-  pins: MapPin[],
-  onPinClick: (pin: MapPin) => void,
+  mapRegions: MapRegion[],
+  onRegionClick: (mapRegion: MapRegion) => void,
 ): UseRegionPhotosReturn => {
-  const { regionsByPath } = useRegionBoundaries(pins);
+  const { regionsByPath } = useRegionBoundaries(mapRegions);
 
   const regionEntries = useMemo(
-    () => getRegionEntries(pins, regionsByPath),
-    [pins, regionsByPath],
+    () => getRegionEntries(mapRegions, regionsByPath),
+    [mapRegions, regionsByPath],
   );
 
   const regionPhotos: RegionPhoto[] = useMemo(
     () =>
-      regionEntries.map(({ pin, region }) => ({
-        key: pin.clusterId ?? String(pin.id),
+      regionEntries.map(({ mapRegion, region }) => ({
+        key: mapRegion.clusterId,
         region,
-        imageUrl: pin.imageUrl,
-        ...getRegionLabel({ pin, region }),
+        imageUrl: mapRegion.imageUrl,
+        ...getRegionLabel({ mapRegion, region }),
       })),
     [regionEntries],
   );
 
   const handleRegionClick = useCallback(
     (event: MapMouseEvent) => {
-      const pin = findPinAtLngLat(regionEntries, event.lngLat.lng, event.lngLat.lat);
-      if (pin) onPinClick(pin);
+      const mapRegion = findRegionAtLngLat(
+        regionEntries,
+        event.lngLat.lng,
+        event.lngLat.lat,
+      );
+      if (mapRegion) onRegionClick(mapRegion);
     },
-    [regionEntries, onPinClick],
+    [regionEntries, onRegionClick],
   );
 
   return { regionPhotos, handleRegionClick };

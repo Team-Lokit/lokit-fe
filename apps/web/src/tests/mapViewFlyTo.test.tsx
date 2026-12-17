@@ -59,8 +59,8 @@ const renderMapView = (locationState: LocationState) => {
   const utils = render(
     <MapView
       locationState={locationState}
-      pins={[]}
-      onPinClick={() => {}}
+      regions={[]}
+      onRegionClick={() => {}}
       onViewStateChange={onViewStateChange}
     />,
   );
@@ -68,8 +68,8 @@ const renderMapView = (locationState: LocationState) => {
     utils.rerender(
       <MapView
         locationState={next}
-        pins={[]}
-        onPinClick={() => {}}
+        regions={[]}
+        onRegionClick={() => {}}
         onViewStateChange={onViewStateChange}
       />,
     );

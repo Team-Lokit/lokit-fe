@@ -6,7 +6,7 @@ import type {
   RegionClusterResponse,
 } from '@repo/api-client';
 import { useMemo, useRef } from 'react';
-import type { MapPin } from '@/types/map.type';
+import type { MapRegion } from '@/types/map.type';
 import { API_URL } from '@/constants';
 import { MAP_REGION_CONFIG } from '@/constants/map';
 import { parseRegionClusterId } from '@/components/map/regionPhotoLayer/regionBoundary.calc';
@@ -22,18 +22,15 @@ const getMapMeV2 = (params: GetMapMeV11Params, signal?: AbortSignal) =>
     { headers: { 'X-API-VERSION': MAP_REGION_CONFIG.API_VERSION } },
   );
 
-/** 행정구역 클러스터 → MapPin */
-const convertRegionClusterToMapPin = (cluster: RegionClusterResponse): MapPin => {
+/** 행정구역 클러스터 응답 → MapRegion */
+export const toMapRegion = (cluster: RegionClusterResponse): MapRegion => {
   const region = parseRegionClusterId(cluster.clusterId);
   return {
-    id: 0,
-    albumId: 0,
     latitude: cluster.latitude ?? 0,
     longitude: cluster.longitude ?? 0,
     imageUrl: cluster.thumbnailUrl ?? '',
     imageCount: cluster.count ?? 1,
     clusterId: cluster.clusterId ?? '',
-    isCluster: true,
     regionLevel: region?.level,
     regionCode: region?.code,
     regionName: cluster.regionName,
@@ -42,7 +39,7 @@ const convertRegionClusterToMapPin = (cluster: RegionClusterResponse): MapPin =>
 
 /**
  * /map/me v2 API를 호출하여 앨범, 행정구역 클러스터 데이터를 한 번에 조회
- * - 행정구역(시·도 / 시·군·구 / 읍·면·동) 클러스터 → mapPins 로 변환해 지도에서 영역(경계 모양)으로 표시
+ * - 행정구역(시·도 / 시·군·구 / 읍·면·동) 클러스터 → mapRegions 로 변환해 지도에서 영역(경계 모양)으로 표시
  * - 줌 15 이상에서도 요청 줌을 MAP_REGION_CONFIG.MAX_REQUEST_ZOOM 으로 제한해 읍·면·동 영역을 유지
  */
 export const useMapMe = ({ longitude, latitude, zoom, albumId }: GetMapMeV11Params) => {
@@ -78,13 +75,13 @@ export const useMapMe = ({ longitude, latitude, zoom, albumId }: GetMapMeV11Para
   const userId = response.data?.userId;
   useIdentifyUser(userId);
 
-  const mapPins: MapPin[] = useMemo(
-    () => (response.data?.clusters ?? []).map(convertRegionClusterToMapPin),
+  const mapRegions: MapRegion[] = useMemo(
+    () => (response.data?.clusters ?? []).map(toMapRegion),
     [response.data],
   );
 
   return {
     response,
-    mapPins,
+    mapRegions,
   };
 };

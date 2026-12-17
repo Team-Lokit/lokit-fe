@@ -59,11 +59,10 @@ describe('useMapMe - 줌 15 이상에서도 영역 모양 유지', () => {
         wrapper: createWrapper(),
       });
 
-      await waitFor(() => expect(result.current.mapPins).toHaveLength(1));
+      await waitFor(() => expect(result.current.mapRegions).toHaveLength(1));
 
       expect(requestedZooms.every((z) => z < 15)).toBe(true);
-      expect(result.current.mapPins[0]).toMatchObject({
-        isCluster: true,
+      expect(result.current.mapRegions[0]).toMatchObject({
         regionLevel: 'emd',
         clusterId: 'emd_11110515',
       });
@@ -79,7 +78,7 @@ describe('useMapMe - 줌 15 이상에서도 영역 모양 유지', () => {
       wrapper: createWrapper(),
     });
 
-    await waitFor(() => expect(result.current.mapPins).toHaveLength(1));
+    await waitFor(() => expect(result.current.mapRegions).toHaveLength(1));
     expect(requestedZooms).toEqual([zoom]);
   });
 

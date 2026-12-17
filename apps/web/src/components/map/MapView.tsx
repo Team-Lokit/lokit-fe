@@ -11,7 +11,7 @@ import React, {
 import { Map } from 'react-map-gl/mapbox';
 import type { MapRef } from 'react-map-gl/mapbox';
 import 'mapbox-gl/dist/mapbox-gl.css';
-import { LocationState, MapPin } from '@/types/map.type';
+import { LocationState, MapRegion } from '@/types/map.type';
 import * as S from './MapView.styels';
 import { pretendard } from '@/theme/font';
 import RegionBaseLayer from './regionBaseLayer/RegionBaseLayer';
@@ -20,8 +20,8 @@ import { useRegionPhotos } from './regionPhotoLayer/useRegionPhotos';
 
 interface MapViewProps {
   locationState: LocationState;
-  pins: MapPin[];
-  onPinClick: (pin: MapPin) => void;
+  regions: MapRegion[];
+  onRegionClick: (region: MapRegion) => void;
   onViewStateChange?: (viewState: LocationState) => void;
 }
 
@@ -35,7 +35,7 @@ const isSameView = (a: LocationState, b: LocationState) =>
   a.latitude === b.latitude && a.longitude === b.longitude && a.zoom === b.zoom;
 
 const MapView = forwardRef<MapViewHandle, MapViewProps>(
-  ({ locationState, pins, onPinClick, onViewStateChange }, ref) => {
+  ({ locationState, regions, onRegionClick, onViewStateChange }, ref) => {
     const mapRef = useRef<MapRef>(null);
     const isProgrammaticMoveRef = useRef(false);
     // 지도가 지금 있는(또는 flyTo 로 가고 있는) 위치
@@ -62,7 +62,7 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
       [],
     );
 
-    const { regionPhotos, handleRegionClick } = useRegionPhotos(pins, onPinClick);
+    const { regionPhotos, handleRegionClick } = useRegionPhotos(regions, onRegionClick);
 
     useEffect(() => {
       if (locationState && mapRef.current) {

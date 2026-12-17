@@ -18,7 +18,7 @@ import HomeEmptyState from '@/components/common/homeEmptyState/HomeEmptyState';
 import AddIcon from '@/assets/images/add.svg';
 import MenuButton from '@/components/buttons/menuButton/MenuButton';
 import TextButton from '@/components/buttons/textButton/TextButton';
-import { MapPin } from '@/types/map.type';
+import { MapRegion } from '@/types/map.type';
 import { ROUTES } from '@/constants/routes';
 import { VIEW_CONTEXT_TYPE } from '@/constants/viewContext';
 import { track } from '@/lib/analytics';
@@ -105,7 +105,7 @@ export default function MapRoute() {
     albumDetail,
     isAlbumDetailLoading,
     albumMapInfo,
-    mapPins,
+    mapRegions,
     totalHistoryCount,
     profileImageUrl,
   } = useMapRouteData({
@@ -254,13 +254,13 @@ export default function MapRoute() {
 
   const selectedAlbumTitle = albumDetail?.title;
 
-  const handlePinClick = async (pin: MapPin) => {
-    const clusterId = pin.clusterId;
+  const handleRegionClick = async (mapRegion: MapRegion) => {
+    const { clusterId } = mapRegion;
     if (!clusterId) return;
 
     track('click_photo_cluster', {
-      cluster_count: pin.imageCount,
-      location_name: pin.regionName ?? '',
+      cluster_count: mapRegion.imageCount,
+      location_name: mapRegion.regionName ?? '',
     });
 
     let photos;
@@ -351,8 +351,8 @@ export default function MapRoute() {
         <MapView
           ref={mapViewRef}
           locationState={viewState}
-          pins={mapPins}
-          onPinClick={handlePinClick}
+          regions={mapRegions}
+          onRegionClick={handleRegionClick}
           onViewStateChange={handleViewStateChange}
         />
       )}
