@@ -209,6 +209,28 @@ test.describe('지도 위치 복원', () => {
     expect(await readSavedMapView(relaunched)).toEqual(persisted);
   });
 
+  test('백그라운드 전환 없이 바로 종료돼도(앱 전환기에서 종료) 마지막 위치·줌에서 시작한다', async ({
+    page,
+    context,
+  }) => {
+    await context.addCookies(AUTH_COOKIES);
+    await page.goto(ROUTES.HOME);
+    await page.getByLabel('지도보기').click();
+
+    // 지도를 확대하고 잠시 뒤 백그라운드 이벤트 없이 앱이 종료된다
+    await zoomInMap(page);
+    const persisted = await readPersistedMapView(page);
+    expect(persisted?.zoom).toBeGreaterThan(DEFAULT_ZOOM + 1);
+
+    // 앱을 다시 켜고 기다린 뒤, 지도를 건드리지 않고 떠나면 마지막 위치·줌이 그대로 저장된다
+    const relaunched = await relaunchApp(page, ROUTES.HOME);
+    await relaunched.getByLabel('지도보기').click();
+    await expect(relaunched.locator('.mapboxgl-canvas')).toBeVisible();
+    await relaunched.waitForTimeout(2000);
+    await openFirstPhoto(relaunched);
+    expect(await readSavedMapView(relaunched)).toEqual(persisted);
+  });
+
   test('앱을 껐다 다시 켜도 앨범마다 마지막으로 보던 지도 위치·줌에서 시작한다', async ({
     page,
     context,

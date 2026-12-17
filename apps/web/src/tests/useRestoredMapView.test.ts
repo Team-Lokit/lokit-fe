@@ -22,6 +22,8 @@ vi.mock('@/hooks/useDefaultAlbumId', () => ({
 const PERSISTED_VIEW = { latitude: 33.4996, longitude: 126.5312, zoom: 11 };
 const SESSION_VIEW = { latitude: 37.5665, longitude: 126.978, zoom: 13.2 };
 const MOVED_VIEW = { latitude: 35.1796, longitude: 129.0756, zoom: 12.4 };
+/** 지도 조작이 끝난 뒤 재접속용으로 저장하기까지 기다리는 시간 */
+const PERSIST_DELAY_MS = 500;
 
 const setVisibilityState = (state: DocumentVisibilityState) => {
   Object.defineProperty(document, 'visibilityState', {
@@ -113,6 +115,64 @@ describe('useRestoredMapView - 앱 재접속 시 지도 위치·줌 복원', () 
 
     expect(readMapView(DEFAULT_MAP_VIEW_KEY)).toEqual(MOVED_VIEW);
     expect(readPersistedMapView(DEFAULT_MAP_VIEW_KEY)).toEqual(MOVED_VIEW);
+  });
+
+  describe('앱 생명주기 이벤트 없이 종료되는 경우 (앱 전환기에서 바로 종료)', () => {
+    beforeEach(() => {
+      vi.useFakeTimers();
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('지도 조작이 끝나고 잠시 뒤 최신 위치·줌을 남겨 둔다', () => {
+      const { result } = renderHook(() => useRestoredMapView());
+
+      act(() => {
+        result.current.trackView(MOVED_VIEW);
+      });
+      act(() => {
+        vi.advanceTimersByTime(PERSIST_DELAY_MS);
+      });
+
+      expect(readPersistedMapView(DEFAULT_MAP_VIEW_KEY)).toEqual(MOVED_VIEW);
+    });
+
+    it('조작하는 동안에는 남기지 않고, 끝난 뒤 마지막 위치·줌만 남긴다', () => {
+      const { result } = renderHook(() => useRestoredMapView());
+
+      act(() => {
+        result.current.trackView(SESSION_VIEW);
+      });
+      act(() => {
+        vi.advanceTimersByTime(PERSIST_DELAY_MS - 100);
+      });
+      expect(readPersistedMapView(DEFAULT_MAP_VIEW_KEY)).toBeNull();
+
+      act(() => {
+        result.current.trackView(MOVED_VIEW);
+      });
+      act(() => {
+        vi.advanceTimersByTime(PERSIST_DELAY_MS);
+      });
+
+      expect(readPersistedMapView(DEFAULT_MAP_VIEW_KEY)).toEqual(MOVED_VIEW);
+    });
+
+    it('언마운트 후에는 남기지 않는다', () => {
+      const { result, unmount } = renderHook(() => useRestoredMapView());
+
+      act(() => {
+        result.current.trackView(MOVED_VIEW);
+      });
+      unmount();
+      act(() => {
+        vi.advanceTimersByTime(PERSIST_DELAY_MS);
+      });
+
+      expect(readPersistedMapView(DEFAULT_MAP_VIEW_KEY)).toBeNull();
+    });
   });
 
   it('위치가 한 번도 정해지지 않았으면 기본 위치를 남기지 않는다', () => {
