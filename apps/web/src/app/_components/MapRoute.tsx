@@ -16,8 +16,7 @@ import PhotoGridItem from '@/components/photoGridItem/PhotoGridItem';
 import CalendarView from './CalendarView';
 import HomeEmptyState from '@/components/common/homeEmptyState/HomeEmptyState';
 import AddIcon from '@/assets/images/add.svg';
-import MenuButton from '@/components/buttons/menuButton/MenuButton';
-import TextButton from '@/components/buttons/textButton/TextButton';
+import CircleButton from '@/components/buttons/circleButton/CircleButton';
 import { MapRegion } from '@/types/map.type';
 import { ROUTES } from '@/constants/routes';
 import { VIEW_CONTEXT_TYPE } from '@/constants/viewContext';
@@ -427,35 +426,19 @@ export default function MapRoute() {
       )}
 
       <S.ActionColumn>
-        <MenuButton
-          triggerIcon={(isOpen) => (
-            <AddIcon
-              style={{
-                transform: isOpen ? 'rotate(45deg)' : 'rotate(0deg)',
-                transition: 'transform 0.2s ease',
-              }}
-            />
-          )}
-          placement="top"
+        <CircleButton
+          aria-label="사진 추가"
+          onClick={() => {
+            track('screen_view_photo_picker', { source: 'home' });
+            if (checkIsInWebView()) {
+              setIsPhotoSourceSheetOpen(true);
+            } else {
+              selectPhotosFromLibrary();
+            }
+          }}
         >
-          <TextButton
-            text="사진 추가"
-            onClick={() => {
-              track('screen_view_photo_picker', { source: 'home' });
-              if (checkIsInWebView()) {
-                setIsPhotoSourceSheetOpen(true);
-              } else {
-                selectPhotosFromLibrary();
-              }
-            }}
-            textAlign="left"
-          />
-          <TextButton
-            text="앨범 추가"
-            onClick={() => setIsAddModalOpen(true)}
-            textAlign="left"
-          />
-        </MenuButton>
+          <AddIcon />
+        </CircleButton>
       </S.ActionColumn>
 
       {activeView && activeView !== VIEW_TYPE.CALENDAR && (
