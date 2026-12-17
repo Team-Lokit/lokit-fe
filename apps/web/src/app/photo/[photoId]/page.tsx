@@ -17,6 +17,7 @@ import DeleteConfirmModal from './_components/DeleteConfirmModal';
 import PhotoEditOverlay from './_components/PhotoEditOverlay';
 import PhotoInfo from './_components/PhotoInfo/PhotoInfo';
 import PendingPhotoInfo from './_components/PhotoInfo/PendingPhotoInfo';
+import PhotoLoadError, { isDeletedPhotoError } from './_components/PhotoLoadError';
 
 const VALID_SOURCES: readonly PhotoDetailSource[] = [
   'home_map',
@@ -98,12 +99,25 @@ export default function PhotoViewPage() {
   // 슬라이더에서 현재 선택된 사진의 상세 정보 조회 (헤더 메뉴의 수정 가능 여부 등)
   // 하단 정보는 PhotoInfo가 같은 쿼리를 Suspense로 읽는다
   const currentPhotoIdForDetail = currentPhoto?.id ?? effectivePhotoId;
-  const { data: displayPhotoDetail } = useGetPhotoDetail(currentPhotoIdForDetail, {
+  const {
+    data: displayPhotoDetail,
+    error: photoDetailError,
+    isError: isPhotoDetailError,
+    isFetching: isPhotoDetailFetching,
+    refetch: refetchPhotoDetail,
+  } = useGetPhotoDetail(currentPhotoIdForDetail, {
     query: {
       ...getGetPhotoDetailQueryOptions(currentPhotoIdForDetail),
       enabled: !isPendingMode && currentPhotoIdForDetail > 0,
     },
   });
+
+  // 자동 재요청(retry: 1) 후에도 실패하면 사진 자리에 안내를 보여준다.
+  // 받아 둔 정보가 있는데 다시 받기만 실패한 경우는 그대로 보여주되, 삭제(404)됐으면 안내한다.
+  const isPhotoLoadFailed =
+    !isPendingMode &&
+    isPhotoDetailError &&
+    (!displayPhotoDetail || isDeletedPhotoError(photoDetailError));
 
   const { isOverlayVisible, longPressHandlers } = useLongPress();
 
@@ -194,8 +208,10 @@ export default function PhotoViewPage() {
   }
 
   // 사진 없음 (서버 모드 + 서버 전환 중이 아닐 때만)
+  // 조회 실패는 아래에서 사진 자리에 안내를 보여준다
   if (
     !isPendingMode &&
+    !isPhotoLoadFailed &&
     resolvedServerId === null &&
     !photoDetail &&
     photos.length === 0
@@ -215,13 +231,23 @@ export default function PhotoViewPage() {
   return (
     <S.Container {...longPressHandlers}>
       <S.PhotoSection>
-        <S.PhotoBlurBackground>
-          <img src={resolvedPhotoUrl || ''} alt="" />
-        </S.PhotoBlurBackground>
+        {isPhotoLoadFailed ? (
+          <PhotoLoadError
+            error={photoDetailError}
+            onRetry={() => void refetchPhotoDetail()}
+            isRetrying={isPhotoDetailFetching}
+          />
+        ) : (
+          <>
+            <S.PhotoBlurBackground>
+              <img src={resolvedPhotoUrl || ''} alt="" />
+            </S.PhotoBlurBackground>
 
-        <S.PhotoMain>
-          <img src={resolvedPhotoUrl || ''} alt={`photo-${resolvedDetail?.id}`} />
-        </S.PhotoMain>
+            <S.PhotoMain>
+              <img src={resolvedPhotoUrl || ''} alt={`photo-${resolvedDetail?.id}`} />
+            </S.PhotoMain>
+          </>
+        )}
       </S.PhotoSection>
 
       {!isPendingMode && photos.length > 1 && (
@@ -260,7 +286,8 @@ export default function PhotoViewPage() {
                 takenAt={resolvedTakenAt}
               />
             ) : (
-              displayPhotoId > 0 && (
+              displayPhotoId > 0 &&
+              !isPhotoLoadFailed && (
                 <PhotoInfo
                   photoId={displayPhotoId}
                   takenAt={resolvedTakenAt}
