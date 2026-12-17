@@ -1,22 +1,6 @@
 import { colors } from '@/theme/colors';
 
 /**
- * 지도 클러스터링 설정 상수
- */
-export const MAP_CLUSTERING_CONFIG = {
-  /** 클라이언트 클러스터링 시작 줌 레벨 (이 레벨 이상에서 클라이언트 클러스터링 사용) */
-  CLIENT_CLUSTERING_MIN_ZOOM: 15,
-  /** 클라이언트 클러스터 판별용 prefix */
-  CLIENT_CLUSTER_PREFIX: 'client_',
-  /** Supercluster 최대 줌 레벨 */
-  SUPERCLUSTER_MAX_ZOOM: 20,
-  /** Supercluster 클러스터 반지름 (픽셀) */
-  SUPERCLUSTER_RADIUS: 28,
-  /** Supercluster 최소 포인트 수 */
-  SUPERCLUSTER_MIN_POINTS: 2,
-} as const;
-
-/**
  * 바운딩박스 기반 줌 레벨 계산 상수
  * 백엔드는 화면에 보이는 범위를 기준으로 확대된 범위를 제공합니다.
  * 이 상수들은 실제 필요한 줌 레벨을 계산할 때 이를 보정하기 위해 사용됩니다.
@@ -35,7 +19,7 @@ export const BBOX_ZOOM_CALCULATION = {
 /**
  * 행정구역 영역 설정
  * 백엔드 /map/me v2 응답의 clusterId prefix 와 경계 파일 경로를 매핑한다.
- * - 줌 < 8: 시·도 / 8 ≤ 줌 < 12: 시·군·구 / 12 ≤ 줌 < 15: 읍·면·동 / 줌 ≥ 15: 개별 사진
+ * - 줌 < 8: 시·도 / 8 ≤ 줌 < 12: 시·군·구 / 12 ≤ 줌: 읍·면·동 (백엔드는 줌 ≥ 15 에서 개별 사진을 주므로 요청 줌을 제한)
  */
 export const MAP_REGION_CONFIG = {
   /** /map/me 행정구역 클러스터 응답 버전 헤더 */
@@ -57,6 +41,12 @@ export const MAP_REGION_CONFIG = {
     sgg: 8,
     emd: 12,
   },
+  /**
+   * /map/me 에 요청하는 최대 줌
+   * 백엔드는 줌 15 이상이면 개별 사진을 내려주지만, 더 확대해도 갑자기 핀으로 바뀌지 않고
+   * 읍·면·동 영역을 유지하도록 요청 줌을 읍·면·동 단계 안으로 제한한다.
+   */
+  MAX_REQUEST_ZOOM: 14,
 } as const;
 
 /**

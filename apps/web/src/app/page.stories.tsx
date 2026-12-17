@@ -10,7 +10,7 @@ import MapView from '@/components/map/MapView';
 import AddIcon from '@/assets/images/add.svg';
 import { ExploreHeader } from '@/components/header';
 import HomeEmptyState from '@/components/common/homeEmptyState/HomeEmptyState';
-import type { MapPin } from '@/types/map.type';
+import { toMapRegion } from '@/hooks/queries/useMapMe';
 import { 지도_ME_조회_성공 } from '@/mocks/handlers/map/getMapMe/mockData';
 import { 마이페이지_조회_성공 } from '@/mocks/handlers/mypage/getMyPage/mockData';
 
@@ -79,7 +79,7 @@ function HomeMapViewEmpty() {
         <ExploreHeader title="대한민국" onClickMenu={() => setIsSidebarOpen(true)} />
       </HeaderArea>
 
-      <MapView locationState={KOREA_CENTER} pins={[]} onPinClick={fn()} />
+      <MapView locationState={KOREA_CENTER} regions={[]} onRegionClick={fn()} />
 
       <ActionArea>
         <CircleButton onClick={fn()} aria-label="추가">
@@ -139,27 +139,7 @@ function SidebarOpenView() {
 }
 
 const mockMapData = 지도_ME_조회_성공;
-const mockPins: MapPin[] = [
-  ...(mockMapData.photos ?? []).map((p) => ({
-    id: p.id ?? 0,
-    albumId: 0,
-    latitude: p.latitude ?? 0,
-    longitude: p.longitude ?? 0,
-    imageUrl: p.thumbnailUrl ?? '',
-    imageCount: 1,
-    isCluster: false,
-  })),
-  ...(mockMapData.clusters ?? []).map((c) => ({
-    id: 0,
-    albumId: 0,
-    latitude: c.latitude ?? 0,
-    longitude: c.longitude ?? 0,
-    imageUrl: c.thumbnailUrl ?? '',
-    imageCount: c.count ?? 0,
-    isCluster: true,
-    clusterId: c.clusterId,
-  })),
-];
+const mockRegions = (mockMapData.clusters ?? []).map(toMapRegion);
 
 const KOREA_CENTER = { latitude: 37.5665, longitude: 126.978, zoom: 13 };
 
@@ -173,7 +153,7 @@ function HomeMapViewWithPhotos() {
         <ExploreHeader title="대한민국" onClickMenu={() => setIsSidebarOpen(true)} />
       </HeaderArea>
 
-      <MapView locationState={KOREA_CENTER} pins={mockPins} onPinClick={fn()} />
+      <MapView locationState={KOREA_CENTER} regions={mockRegions} onRegionClick={fn()} />
 
       <ActionArea>
         <CircleButton onClick={fn()} aria-label="추가">

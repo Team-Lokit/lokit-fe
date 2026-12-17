@@ -34,7 +34,6 @@ vi.mock('react-map-gl/mapbox', () => ({
     useImperativeHandle(ref, () => ({ flyTo: mapMock.flyTo }));
     return <div>{props.children}</div>;
   }),
-  Marker: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
 }));
 
 vi.mock('@/theme/font', () => ({ pretendard: { style: { fontFamily: 'Pretendard' } } }));
@@ -47,7 +46,6 @@ vi.mock('@/components/map/regionPhotoLayer/RegionPhotoLayer', () => ({
 vi.mock('@/components/map/regionPhotoLayer/useRegionPhotos', () => ({
   useRegionPhotos: () => ({
     regionPhotos: [],
-    pinPhotos: [],
     handleRegionClick: () => {},
   }),
 }));
@@ -61,8 +59,8 @@ const renderMapView = (locationState: LocationState) => {
   const utils = render(
     <MapView
       locationState={locationState}
-      pins={[]}
-      onPinClick={() => {}}
+      regions={[]}
+      onRegionClick={() => {}}
       onViewStateChange={onViewStateChange}
     />,
   );
@@ -70,8 +68,8 @@ const renderMapView = (locationState: LocationState) => {
     utils.rerender(
       <MapView
         locationState={next}
-        pins={[]}
-        onPinClick={() => {}}
+        regions={[]}
+        onRegionClick={() => {}}
         onViewStateChange={onViewStateChange}
       />,
     );

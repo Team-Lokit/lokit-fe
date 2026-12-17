@@ -8,13 +8,11 @@ import React, {
   useState,
   useCallback,
 } from 'react';
-import { Map, Marker } from 'react-map-gl/mapbox';
+import { Map } from 'react-map-gl/mapbox';
 import type { MapRef } from 'react-map-gl/mapbox';
-import { AnimatePresence } from 'framer-motion';
 import 'mapbox-gl/dist/mapbox-gl.css';
-import { LocationState, MapPin } from '@/types/map.type';
+import { LocationState, MapRegion } from '@/types/map.type';
 import * as S from './MapView.styels';
-import ImagePin from '../image/ImagePin';
 import { pretendard } from '@/theme/font';
 import RegionBaseLayer from './regionBaseLayer/RegionBaseLayer';
 import RegionPhotoLayer from './regionPhotoLayer/RegionPhotoLayer';
@@ -22,8 +20,8 @@ import { useRegionPhotos } from './regionPhotoLayer/useRegionPhotos';
 
 interface MapViewProps {
   locationState: LocationState;
-  pins: MapPin[];
-  onPinClick: (pin: MapPin) => void;
+  regions: MapRegion[];
+  onRegionClick: (region: MapRegion) => void;
   onViewStateChange?: (viewState: LocationState) => void;
 }
 
@@ -37,7 +35,7 @@ const isSameView = (a: LocationState, b: LocationState) =>
   a.latitude === b.latitude && a.longitude === b.longitude && a.zoom === b.zoom;
 
 const MapView = forwardRef<MapViewHandle, MapViewProps>(
-  ({ locationState, pins, onPinClick, onViewStateChange }, ref) => {
+  ({ locationState, regions, onRegionClick, onViewStateChange }, ref) => {
     const mapRef = useRef<MapRef>(null);
     const isProgrammaticMoveRef = useRef(false);
     // 지도가 지금 있는(또는 flyTo 로 가고 있는) 위치
@@ -64,10 +62,7 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
       [],
     );
 
-    const { regionPhotos, pinPhotos, handleRegionClick } = useRegionPhotos(
-      pins,
-      onPinClick,
-    );
+    const { regionPhotos, handleRegionClick } = useRegionPhotos(regions, onRegionClick);
 
     useEffect(() => {
       if (locationState && mapRef.current) {
@@ -123,23 +118,6 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
             hiddenLabelCodes={regionPhotos.map(({ region }) => region.code)}
           />
           <RegionPhotoLayer regions={regionPhotos} />
-          {/* 지도가 처음 그려질 때 이미 있던 핀(캐시에서 바로 그려지는 경우)은 페이드인 없이 표시 */}
-          <AnimatePresence mode="sync" initial={false}>
-            {pinPhotos.map((pin) => (
-              <Marker
-                key={pin.isCluster ? pin.clusterId : pin.id}
-                latitude={pin.latitude}
-                longitude={pin.longitude}
-                anchor="bottom"
-              >
-                <ImagePin
-                  imageUrl={pin.imageUrl}
-                  imageCount={pin.imageCount}
-                  onClick={() => onPinClick(pin)}
-                />
-              </Marker>
-            ))}
-          </AnimatePresence>
         </Map>
       </S.Wrapper>
     );
