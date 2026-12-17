@@ -1,8 +1,9 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   clearMapView,
   DEFAULT_MAP_VIEW_KEY,
   getMapViewKey,
+  PERSISTED_MAP_VIEW_TTL_MS,
   readMapView,
   readPersistedMapView,
   saveMapView,
@@ -92,6 +93,46 @@ describe('mapViewStorage - 앱 재접속용 저장', () => {
     for (const key of Object.keys(localStorage)) {
       localStorage.setItem(key, '{"latitude":1,"longitude":1,"zoom":null}');
     }
+    expect(readPersistedMapView(DEFAULT_MAP_VIEW_KEY)).toBeNull();
+  });
+});
+
+describe('mapViewStorage - 앱 재접속용 저장 만료', () => {
+  const NOW = new Date('2026-12-17T09:00:00+09:00').getTime();
+
+  beforeEach(() => {
+    localStorage.clear();
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('만료 기간 안에는 그대로 읽는다', () => {
+    savePersistedMapView(DEFAULT_MAP_VIEW_KEY, VIEW);
+    vi.setSystemTime(NOW + PERSISTED_MAP_VIEW_TTL_MS - 1);
+    expect(readPersistedMapView(DEFAULT_MAP_VIEW_KEY)).toEqual(VIEW);
+  });
+
+  it('만료 기간이 지나면 null이고 저장값도 지운다', () => {
+    savePersistedMapView(DEFAULT_MAP_VIEW_KEY, VIEW);
+    vi.setSystemTime(NOW + PERSISTED_MAP_VIEW_TTL_MS);
+    expect(readPersistedMapView(DEFAULT_MAP_VIEW_KEY)).toBeNull();
+    expect(localStorage.getItem('lokit:lastMapView:default')).toBeNull();
+  });
+
+  it('다시 저장하면 그때부터 기간을 새로 센다', () => {
+    savePersistedMapView(DEFAULT_MAP_VIEW_KEY, VIEW);
+    vi.setSystemTime(NOW + PERSISTED_MAP_VIEW_TTL_MS - 1);
+    savePersistedMapView(DEFAULT_MAP_VIEW_KEY, VIEW);
+    vi.setSystemTime(NOW + PERSISTED_MAP_VIEW_TTL_MS + 1);
+    expect(readPersistedMapView(DEFAULT_MAP_VIEW_KEY)).toEqual(VIEW);
+  });
+
+  it('저장 시각이 없는 예전 값은 만료로 본다', () => {
+    localStorage.setItem('lokit:lastMapView:default', JSON.stringify(VIEW));
     expect(readPersistedMapView(DEFAULT_MAP_VIEW_KEY)).toBeNull();
   });
 });

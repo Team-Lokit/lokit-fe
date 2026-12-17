@@ -71,25 +71,50 @@ export const clearMapView = (key: string): void => {
 
 const PERSISTED_MAP_VIEW_KEY_PREFIX = 'lokit:lastMapView:';
 
+/**
+ * 앱 재접속 시 지도 위치·줌을 복원해 주는 기간 (마지막으로 저장한 시점부터)
+ * 지나면 기본 시작 화면으로 시작한다. (상대방이 그사이 올린 사진을 놓치지 않도록)
+ */
+export const PERSISTED_MAP_VIEW_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
 const getPersistedStorageKey = (key: string): string =>
   `${PERSISTED_MAP_VIEW_KEY_PREFIX}${key}`;
 
+/** 저장 시각이 있고 만료 기간이 지나지 않았는지 */
+const isPersistedMapViewFresh = (stored: string): boolean => {
+  const { savedAt } = JSON.parse(stored) as { savedAt?: unknown };
+  return typeof savedAt === 'number' && Date.now() - savedAt < PERSISTED_MAP_VIEW_TTL_MS;
+};
+
 /**
  * 앱 재접속(세션 종료 후 다시 진입) 시 복원할 지도 위치·줌을 localStorage에 저장
+ * 저장할 때마다 만료 기간을 새로 센다.
  * @param key - getMapViewKey 로 만든 키 (앨범별로 따로 기억)
  */
 export const savePersistedMapView = (key: string, view: LocationState): void => {
   try {
-    localStorage.setItem(getPersistedStorageKey(key), JSON.stringify(view));
+    localStorage.setItem(
+      getPersistedStorageKey(key),
+      JSON.stringify({ ...view, savedAt: Date.now() }),
+    );
   } catch {
     // ignore
   }
 };
 
-/** 앱 재접속 시 복원할 지도 위치·줌을 읽음 (없거나 유효하지 않으면, 또는 서버 렌더 중이면 null) */
+/**
+ * 앱 재접속 시 복원할 지도 위치·줌을 읽음
+ * 없거나 유효하지 않으면, 만료됐으면(이때 저장값도 지움), 또는 서버 렌더 중이면 null
+ */
 export const readPersistedMapView = (key: string): LocationState | null => {
   try {
-    return parseMapView(localStorage.getItem(getPersistedStorageKey(key)));
+    const storageKey = getPersistedStorageKey(key);
+    const stored = localStorage.getItem(storageKey);
+    if (stored && !isPersistedMapViewFresh(stored)) {
+      localStorage.removeItem(storageKey);
+      return null;
+    }
+    return parseMapView(stored);
   } catch {
     return null;
   }
