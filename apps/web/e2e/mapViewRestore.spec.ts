@@ -20,6 +20,23 @@ test.use({
 const readSavedMapView = (page: Page, storageKey = MAP_VIEW_KEY) =>
   page.evaluate((key) => JSON.parse(sessionStorage.getItem(key) ?? 'null'), storageKey);
 
+const getPersistedMapViewKey = (albumKey = 'default') => `lokit:lastMapView:${albumKey}`;
+
+const readPersistedMapView = (page: Page, storageKey = getPersistedMapViewKey()) =>
+  page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? 'null'), storageKey);
+
+/**
+ * 앱을 껐다가 다시 켜는 상황
+ * 같은 브라우저 컨텍스트의 새 탭은 localStorage 는 공유하고 sessionStorage 는 비어 있다.
+ */
+const relaunchApp = async (page: Page, path: string) => {
+  const context = page.context();
+  await page.close();
+  const newPage = await context.newPage();
+  await newPage.goto(path);
+  return newPage;
+};
+
 /** 지도 가운데에서 휠로 확대 */
 const zoomInMap = async (page: Page) => {
   const canvas = page.locator('.mapboxgl-canvas');
@@ -83,6 +100,38 @@ test.describe('지도 위치 복원', () => {
     expect(await readSavedMapView(page)).toEqual(saved);
   });
 
+  test('지도를 끄는 도중 잠시 멈췄다가 이어서 끌어도 끝까지 따라온다', async ({
+    page,
+    context,
+  }) => {
+    await context.addCookies(AUTH_COOKIES);
+    await page.goto(ROUTES.HOME);
+    await page.getByLabel('지도보기').click();
+    const canvas = page.locator('.mapboxgl-canvas');
+    await expect(canvas).toBeVisible();
+    await page.waitForTimeout(2000);
+
+    const box = await canvas.boundingBox();
+    const startX = box!.x + box!.width / 2;
+    const startY = box!.y + box!.height / 2;
+
+    // 손을 떼지 않은 채 끌다가 디바운스(0.5초)가 지나도록 멈춘다
+    await page.mouse.move(startX, startY);
+    await page.mouse.down();
+    await page.mouse.move(startX + 60, startY, { steps: 10 });
+    await page.waitForTimeout(1500);
+    const paused = await readPersistedMapView(page);
+
+    // 이어서 같은 방향으로 더 끈다
+    await page.mouse.move(startX + 160, startY, { steps: 10 });
+    await page.mouse.up();
+    await page.waitForTimeout(1500);
+    const released = await readPersistedMapView(page);
+
+    // 멈춘 뒤에 끈 만큼 지도가 더 이동해 있어야 한다 (오른쪽으로 끌면 경도가 줄어든다)
+    expect(released.longitude).toBeLessThan(paused.longitude - 0.1);
+  });
+
   test('다른 앨범에 다녀와도 앨범마다 보던 지도 위치·줌이 유지된다', async ({
     page,
     context,
@@ -118,5 +167,69 @@ test.describe('지도 위치 복원', () => {
     await page.waitForTimeout(2000);
     await selectAlbum(page, 2);
     expect(await readSavedMapView(page)).toEqual(savedHome);
+  });
+
+  test('앱을 껐다 다시 켜도(백그라운드 전환 없이 바로 종료) 마지막으로 보던 지도 위치·줌에서 시작한다', async ({
+    page,
+    context,
+  }) => {
+    await context.addCookies(AUTH_COOKIES);
+    await page.goto(ROUTES.HOME);
+    await page.getByLabel('지도보기').click();
+
+    // 지도를 확대하고 잠시 뒤 백그라운드 이벤트 없이 앱이 종료된다
+    await zoomInMap(page);
+    const persisted = await readPersistedMapView(page);
+    expect(persisted?.zoom).toBeGreaterThan(DEFAULT_ZOOM + 1);
+
+    // 앱을 다시 켜면 세션 저장값 없이 시작한다
+    const relaunched = await relaunchApp(page, ROUTES.HOME);
+    expect(await readSavedMapView(relaunched)).toBeNull();
+
+    // 앨범 중심 이동 등으로 되돌아가지 않는지 충분히 기다린 뒤, 지도를 건드리지 않고 떠나면 마지막 위치·줌이 그대로 저장된다
+    await relaunched.getByLabel('지도보기').click();
+    await expect(relaunched.locator('.mapboxgl-canvas')).toBeVisible();
+    await relaunched.waitForTimeout(2000);
+    await openFirstPhoto(relaunched);
+    expect(await readSavedMapView(relaunched)).toEqual(persisted);
+  });
+
+  test('앱을 껐다 다시 켜도 앨범마다 마지막으로 보던 지도 위치·줌에서 시작한다', async ({
+    page,
+    context,
+  }) => {
+    await context.addCookies(AUTH_COOKIES);
+    await page.goto(ROUTES.HOME);
+    await page.getByLabel('지도보기').click();
+
+    // 홈(전체사진)에서 확대한 뒤 앨범 A 로 이동하면 홈 위치·줌이 재접속용으로 저장된다
+    await zoomInMap(page);
+    const albumA = await selectAlbum(page, 2);
+    const persistedHome = await readPersistedMapView(page);
+    expect(persistedHome.zoom).toBeGreaterThan(DEFAULT_ZOOM + 1);
+
+    // 앨범 A 에서 확대한 뒤 앱이 종료된다
+    await page.waitForTimeout(1500);
+    await zoomInMap(page);
+    const persistedA = await readPersistedMapView(page, getPersistedMapViewKey(albumA));
+    expect(persistedA).not.toBeNull();
+    expect(persistedA).not.toEqual(persistedHome);
+
+    // 앨범 A 화면으로 앱을 다시 켜고, 지도를 건드리지 않고 다른 앨범으로 떠나면 앨범 A 위치·줌이 그대로 저장된다
+    const relaunched = await relaunchApp(page, `/album/${albumA}`);
+    await relaunched.getByLabel('지도보기').click();
+    await expect(relaunched.locator('.mapboxgl-canvas')).toBeVisible();
+    await relaunched.waitForTimeout(2000);
+    await selectAlbum(relaunched, 3);
+    expect(await readSavedMapView(relaunched, getAlbumMapViewKey(albumA))).toEqual(
+      persistedA,
+    );
+
+    // 전체사진 앨범으로 가면 홈에서 마지막으로 보던 위치·줌으로 시작한다
+    await relaunched.waitForTimeout(1500);
+    await selectAlbum(relaunched, 1);
+    await relaunched.waitForTimeout(2000);
+    await selectAlbum(relaunched, 2);
+    expect(await readSavedMapView(relaunched)).toEqual(persistedHome);
   });
 });
