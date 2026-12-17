@@ -39,18 +39,22 @@ export const saveMapView = (key: string, view: LocationState): void => {
   }
 };
 
+/** 저장된 문자열을 지도 위치·줌으로 해석 (없거나 유효하지 않으면 null) */
+const parseMapView = (stored: string | null): LocationState | null => {
+  if (!stored) return null;
+  const parsed: unknown = JSON.parse(stored);
+  if (!isLocationState(parsed)) return null;
+  return {
+    latitude: parsed.latitude,
+    longitude: parsed.longitude,
+    zoom: parsed.zoom,
+  };
+};
+
 /** 저장해 둔 지도 위치·줌을 읽음 (없거나 유효하지 않으면, 또는 서버 렌더 중이면 null) */
 export const readMapView = (key: string): LocationState | null => {
   try {
-    const stored = sessionStorage.getItem(getStorageKey(key));
-    if (!stored) return null;
-    const parsed: unknown = JSON.parse(stored);
-    if (!isLocationState(parsed)) return null;
-    return {
-      latitude: parsed.latitude,
-      longitude: parsed.longitude,
-      zoom: parsed.zoom,
-    };
+    return parseMapView(sessionStorage.getItem(getStorageKey(key)));
   } catch {
     return null;
   }
@@ -65,13 +69,28 @@ export const clearMapView = (key: string): void => {
   }
 };
 
+const PERSISTED_MAP_VIEW_KEY_PREFIX = 'lokit:lastMapView:';
+
+const getPersistedStorageKey = (key: string): string =>
+  `${PERSISTED_MAP_VIEW_KEY_PREFIX}${key}`;
+
 /**
  * 앱 재접속(세션 종료 후 다시 진입) 시 복원할 지도 위치·줌을 localStorage에 저장
  * @param key - getMapViewKey 로 만든 키 (앨범별로 따로 기억)
  */
-// TODO(#131): 구현 예정 (TDD 레드 단계)
-export const savePersistedMapView = (_key: string, _view: LocationState): void => {};
+export const savePersistedMapView = (key: string, view: LocationState): void => {
+  try {
+    localStorage.setItem(getPersistedStorageKey(key), JSON.stringify(view));
+  } catch {
+    // ignore
+  }
+};
 
-/** 앱 재접속 시 복원할 지도 위치·줌을 읽음 (없거나 유효하지 않으면 null) */
-// TODO(#131): 구현 예정 (TDD 레드 단계)
-export const readPersistedMapView = (_key: string): LocationState | null => null;
+/** 앱 재접속 시 복원할 지도 위치·줌을 읽음 (없거나 유효하지 않으면, 또는 서버 렌더 중이면 null) */
+export const readPersistedMapView = (key: string): LocationState | null => {
+  try {
+    return parseMapView(localStorage.getItem(getPersistedStorageKey(key)));
+  } catch {
+    return null;
+  }
+};
