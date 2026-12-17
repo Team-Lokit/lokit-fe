@@ -5,6 +5,7 @@ import AlbumSmallIcon from '@/assets/images/albumSmall.svg';
 import LocationArrowIcon from '@/assets/images/locationArrow.svg';
 import Chip from '@/components/buttons/chip/Chip';
 import QueryRetryBoundary from '@/components/common/queryRetryBoundary/QueryRetryBoundary';
+import Skeleton from '@/components/common/skeleton/Skeleton';
 import { formatPhotoDate } from '@/app/photo/[photoId]/utils/formatPhotoDate';
 import PhotoInfoFallback from './PhotoInfoFallback';
 import PhotoMemo from './PhotoMemo';
@@ -22,6 +23,7 @@ interface PhotoInfoProps {
  *
  * - 사진마다 상세/댓글 조회를 따로 하므로, 받는 동안에는 스켈레톤(PhotoInfoFallback)을 보여준다.
  * - 상세 조회 실패 안내는 페이지가 사진 자리에 보여주므로(PhotoLoadError), 여기서는 아무것도 그리지 않는다.
+ * - 댓글 수는 따로 조회하므로, 댓글 조회만 실패하면 댓글 칩만 숨긴다.
  */
 const PhotoInfo = ({ photoId, takenAt, onClickComments }: PhotoInfoProps) => (
   // 사진이 바뀌면 메모 펼침 상태와 에러 상태를 초기화한다
@@ -37,9 +39,7 @@ const PhotoInfo = ({ photoId, takenAt, onClickComments }: PhotoInfoProps) => (
 );
 
 const PhotoInfoContent = ({ photoId, takenAt, onClickComments }: PhotoInfoProps) => {
-  // 두 조회는 페이지에서 함께 시작해 두므로, 여기서 순서대로 읽어도 기다리는 시간은 늘지 않는다
   const { data: detail } = useGetPhotoDetailSuspense(photoId);
-  const { data: comments } = useGetCommentsSuspense(photoId);
 
   return (
     <>
@@ -76,18 +76,42 @@ const PhotoInfoContent = ({ photoId, takenAt, onClickComments }: PhotoInfoProps)
             </S.ChipIcon>
           }
         />
-        <Chip
-          text={`${comments.comments?.length ?? 0}`}
-          size="small"
-          icon={
-            <S.ChipIcon>
-              <CommentIcon width={14} height={14} />
-            </S.ChipIcon>
-          }
-          onClick={onClickComments}
-        />
+        {/* 댓글 조회만 실패하면 댓글 칩만 숨기고, 나머지 정보는 그대로 보여준다 */}
+        <QueryRetryBoundary fallback={null}>
+          <Suspense
+            fallback={
+              <S.ChipSkeleton>
+                <Skeleton width={44} height={31} borderRadius={99} />
+              </S.ChipSkeleton>
+            }
+          >
+            <CommentCountChip photoId={photoId} onClick={onClickComments} />
+          </Suspense>
+        </QueryRetryBoundary>
       </S.ContainerB>
     </>
+  );
+};
+
+interface CommentCountChipProps {
+  photoId: number;
+  onClick: () => void;
+}
+
+const CommentCountChip = ({ photoId, onClick }: CommentCountChipProps) => {
+  const { data: comments } = useGetCommentsSuspense(photoId);
+
+  return (
+    <Chip
+      text={`${comments.comments?.length ?? 0}`}
+      size="small"
+      icon={
+        <S.ChipIcon>
+          <CommentIcon width={14} height={14} />
+        </S.ChipIcon>
+      }
+      onClick={onClick}
+    />
   );
 };
 
