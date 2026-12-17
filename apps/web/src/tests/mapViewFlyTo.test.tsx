@@ -6,20 +6,31 @@ import type { LocationState } from '@/types/map.type';
 
 type MoveEvent = { viewState: LocationState };
 
-const mapMock = vi.hoisted(() => ({
-  flyTo: vi.fn(),
-  props: {} as {
-    onMove?: (evt: MoveEvent) => void;
-    onMoveEnd?: () => void;
-  },
-}));
+type MapProps = {
+  onMove?: (evt: MoveEvent) => void;
+  onMoveEnd?: () => void;
+};
+
+const mapMock = vi.hoisted(() => {
+  let latestProps: MapProps = {};
+  return {
+    flyTo: vi.fn(),
+    /** 컴포넌트 밖 변수를 렌더 중에 직접 바꾸지 않도록 함수로 기록 (react-hooks/immutability) */
+    recordProps: (props: MapProps) => {
+      latestProps = props;
+    },
+    get props() {
+      return latestProps;
+    },
+  };
+});
 
 vi.mock('react-map-gl/mapbox', () => ({
   Map: forwardRef(function MockMap(
     props: { children?: ReactNode; onMove?: () => void; onMoveEnd?: () => void },
     ref,
   ) {
-    mapMock.props = props;
+    mapMock.recordProps(props);
     useImperativeHandle(ref, () => ({ flyTo: mapMock.flyTo }));
     return <div>{props.children}</div>;
   }),
@@ -69,10 +80,10 @@ const renderMapView = (locationState: LocationState) => {
 
 /** 처음 그린 뒤 진행 중인 지도 애니메이션이 끝난 상태에서 시작 */
 const renderSettledMapView = (locationState: LocationState) => {
-  const result = renderMapView(locationState);
+  const view = renderMapView(locationState);
   mapMock.props.onMoveEnd?.();
   mapMock.flyTo.mockClear();
-  return result;
+  return view;
 };
 
 /** 사용자가 지도를 움직인 상황 */
