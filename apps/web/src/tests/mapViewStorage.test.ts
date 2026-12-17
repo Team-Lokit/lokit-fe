@@ -186,6 +186,20 @@ describe('mapViewStorage - 저장값 지우기', () => {
     expectKept('6');
   });
 
+  it('사진 변경용: 여러 앨범(수정 전·후 앨범)과 전체사진의 저장값을 지운다', () => {
+    saveBoth(DEFAULT_MAP_VIEW_KEY);
+    saveBoth('5');
+    saveBoth('6');
+    saveBoth('7');
+
+    clearMapViewsForPhotoChange(5, 6, null, undefined);
+
+    expectCleared(DEFAULT_MAP_VIEW_KEY);
+    expectCleared('5');
+    expectCleared('6');
+    expectKept('7');
+  });
+
   it('사진 변경용: 앨범을 모르면 전체사진의 저장값만 지운다', () => {
     saveBoth(DEFAULT_MAP_VIEW_KEY);
     saveBoth('5');

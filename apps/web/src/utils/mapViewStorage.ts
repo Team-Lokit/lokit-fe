@@ -151,16 +151,17 @@ export const clearAllMapViews = (): void => {
 };
 
 /**
- * 사진을 올리거나 지웠을 때 해당 앨범과 전체사진의 저장된 지도 위치·줌을 지움
+ * 사진을 올리거나 지우거나 수정했을 때 관련 앨범과 전체사진의 저장된 지도 위치·줌을 지움
  * 돌아왔을 때 예전 위치로 시작해 바뀐 사진이 화면 밖에 있지 않도록
- * @param albumId - 사진이 속한 앨범 (모르면 전체사진만 지움)
+ * @param albumIds - 사진이 속한(수정 시 옮기기 전·후) 앨범들 (모르는 앨범은 null·undefined로 넘기면 건너뜀)
  */
-export const clearMapViewsForPhotoChange = (albumId: number | undefined): void => {
-  const keys =
-    albumId === undefined
-      ? [DEFAULT_MAP_VIEW_KEY]
-      : [DEFAULT_MAP_VIEW_KEY, String(albumId)];
-  keys.forEach((key) => {
+export const clearMapViewsForPhotoChange = (
+  ...albumIds: (number | null | undefined)[]
+): void => {
+  const albumKeys = albumIds
+    .filter((id): id is number => id !== null && id !== undefined)
+    .map(String);
+  [DEFAULT_MAP_VIEW_KEY, ...albumKeys].forEach((key) => {
     clearMapView(key);
     clearPersistedMapView(key);
   });

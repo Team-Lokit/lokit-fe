@@ -1,6 +1,8 @@
 import { useUpdate, getGetPhotoDetailQueryKey } from '@repo/api-client';
 import { invalidateCalendarQueries } from '@/utils/calendarQuery';
+import { clearMapViewsForPhotoChange } from '@/utils/mapViewStorage';
 import { useQueryClient } from '@tanstack/react-query';
+import { useSearchParams } from 'next/navigation';
 import { useToast } from '@/components/toast/ToastProvider';
 import { usePhotoContext } from '@/app/photo/_contexts/PhotoContext';
 import type { PhotoLocation } from '@/app/photo/add/_types/photo';
@@ -16,6 +18,9 @@ const usePhotoEdit = () => {
   const { editingPhotoId, setEditingPhotoId, initPhotoEditState } = usePhotoContext();
   const queryClient = useQueryClient();
   const { showToast } = useToast();
+  // 수정 전 사진이 속한 앨범 (앨범에서 들어온 경우만 알 수 있음)
+  const albumIdParam = useSearchParams().get('albumId');
+  const originalAlbumId = albumIdParam ? Number(albumIdParam) : undefined;
 
   // editingPhotoId가 있으면 수정 중인 상태
   const isEditing = editingPhotoId !== null;
@@ -26,6 +31,8 @@ const usePhotoEdit = () => {
         queryClient.invalidateQueries({
           queryKey: getGetPhotoDetailQueryKey(variables.id),
         });
+        // 위치·앨범이 바뀌었을 수 있으므로, 돌아간 지도가 예전 위치로 시작하지 않도록
+        clearMapViewsForPhotoChange(originalAlbumId, variables.data.albumId);
         // 앨범 이동 시 앨범 캘린더 반영
         invalidateCalendarQueries(queryClient);
         showToast('기록이 수정되었어요');
