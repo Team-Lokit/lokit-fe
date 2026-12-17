@@ -16,7 +16,6 @@ import * as S from './PhotoEditOverlay.styles';
 import type { PhotoLocation } from '@/app/photo/add/_types/photo';
 import AlbumSmallIcon from '@/assets/images/albumSmall.svg';
 import ArrowRightIcon from '@/assets/images/arrowRight.svg';
-import MapPreviewSheet from '@/components/map/mapPreview/MapPreviewSheet';
 import { PhotoHeader } from '@/components/header';
 import Tooltip from '@/components/tooltip/Tooltip';
 import Chip from '@/components/buttons/chip/Chip';
@@ -88,7 +87,6 @@ export default function PhotoEditOverlay({
 
   const shouldShowLocationUpdatedToastRef = useRef(false); // 사용자가 위치 선택 모달에서 수정한 건지 확인
   const [isAlbumCleared, setIsAlbumCleared] = useState(false);
-  const [isMapPreviewOpen, setIsMapPreviewOpen] = useState(false);
   const [isTooltipVisible, setIsTooltipVisible] = useState(true);
 
   // 앨범 선택 시 cleared 상태 해제 (렌더 중 상태 조정 패턴)
@@ -325,12 +323,6 @@ export default function PhotoEditOverlay({
         onSelectLocation={setTempSelectedLocationId}
         onClose={handleLocationModalClose}
         onSubmit={handleLocationSubmit}
-      />
-
-      <MapPreviewSheet
-        isOpen={isMapPreviewOpen}
-        photoUrl={photoDetail.url || ''}
-        onClose={() => setIsMapPreviewOpen(false)}
       />
     </motion.div>
   );

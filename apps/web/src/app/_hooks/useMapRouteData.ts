@@ -1,6 +1,5 @@
 'use client';
 
-import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { LocationState } from '@/types/map.type';
 import { useMapMe } from '@/hooks/queries/useMapMe';
@@ -15,7 +14,6 @@ import {
   type AlbumMapInfoResponse,
   type ClusterPhotoResponse,
 } from '@repo/api-client';
-import { MAP_CLUSTERING_CONFIG } from '@/constants/map';
 import { VIEW_CONTEXT_TYPE, type ViewContext } from '@/constants/viewContext';
 
 interface UseMapRouteDataProps {
@@ -34,7 +32,6 @@ interface UseMapRouteDataReturn {
   profileImageUrl: string | undefined;
   clusterLocationData: LocationInfoResponse | undefined;
   clusterPhotosData: ClusterPhotoResponse[] | undefined;
-  clusterExpansionData: Map<string, ClusterPhotoResponse[]> | undefined;
 }
 
 /**
@@ -57,11 +54,7 @@ export const useMapRouteData = ({
   const { data: albumMapInfo } = useGetAlbumMapInfo(selectedAlbumId ?? 0);
 
   // 앨범, 클러스터 조회
-  const {
-    response: mapMeResponse,
-    mapPins,
-    clusterExpansionData,
-  } = useMapMe({
+  const { response: mapMeResponse, mapPins } = useMapMe({
     longitude: viewState.longitude,
     latitude: viewState.latitude,
     zoom: viewState.zoom,
@@ -92,27 +85,7 @@ export const useMapRouteData = ({
       ? viewContext.clusterId
       : null;
 
-  // 클라이언트 클러스터인지 판별
-  const isClientCluster = clusterId?.startsWith(
-    MAP_CLUSTERING_CONFIG.CLIENT_CLUSTER_PREFIX,
-  );
-
-  // 서버 클러스터인 경우에만 API 호출 (클라이언트 클러스터는 빈 문자열 전달)
-  const { data: serverClusterPhotosData } = useGetClusterPhotos(
-    isClientCluster || !clusterId ? '' : clusterId,
-  );
-
-  // 클라이언트 클러스터는 로컬 데이터 사용
-  const clientClusterPhotosData = useMemo(() => {
-    if (!isClientCluster || !clusterId || !clusterExpansionData) {
-      return undefined;
-    }
-    return clusterExpansionData.get(clusterId);
-  }, [isClientCluster, clusterId, clusterExpansionData]);
-
-  const clusterPhotosData = isClientCluster
-    ? clientClusterPhotosData
-    : serverClusterPhotosData;
+  const { data: clusterPhotosData } = useGetClusterPhotos(clusterId ?? '');
 
   return {
     albumList: mapMeResponse.data?.albums ?? [],
@@ -124,6 +97,5 @@ export const useMapRouteData = ({
     profileImageUrl: mapMeResponse.data?.profileImageUrl,
     clusterLocationData,
     clusterPhotosData,
-    clusterExpansionData,
   };
 };

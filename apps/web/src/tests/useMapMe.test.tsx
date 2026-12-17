@@ -82,4 +82,25 @@ describe('useMapMe - 줌 15 이상에서도 영역 모양 유지', () => {
     await waitFor(() => expect(result.current.mapPins).toHaveLength(1));
     expect(requestedZooms).toEqual([zoom]);
   });
+
+  it('마지막으로 받은 데이터 버전을 다음 요청에 함께 보낸다', async () => {
+    const sentVersions: (string | null)[] = [];
+    server.use(
+      http.get('*/map/me', ({ request }) => {
+        sentVersions.push(new URL(request.url).searchParams.get('lastDataVersion'));
+        return HttpResponse.json({ albums: [], clusters: [], dataVersion: 7 });
+      }),
+    );
+
+    const { rerender } = renderHook(({ zoom }) => useMapMe({ ...CENTER, zoom }), {
+      wrapper: createWrapper(),
+      initialProps: { zoom: 10 },
+    });
+    await waitFor(() => expect(sentVersions).toHaveLength(1));
+
+    rerender({ zoom: 11 });
+    await waitFor(() => expect(sentVersions).toHaveLength(2));
+
+    expect(sentVersions).toEqual([null, '7']);
+  });
 });

@@ -40,7 +40,6 @@ import { AlbumDeleteModalContainer } from './albumDeleteModal/AlbumDeleteModalCo
 import LocationPermissionModal from './locationPermissionModal/LocationPermissionModal';
 import PhotoSourceSheet from './photoSourceSheet/PhotoSourceSheet';
 import { validateCenterCoordinate } from '../_utils/mapRoute.calc';
-import { saveClusterToSession } from '@/utils/sessionStorage';
 import { readLastViewType, saveLastViewType } from '@/utils/viewTypeStorage';
 import { checkIsInWebView } from '@/utils/environment';
 import { useLocationPermissionModal } from '@/hooks/useLocationPermissionModal';
@@ -109,7 +108,6 @@ export default function MapRoute() {
     mapPins,
     totalHistoryCount,
     profileImageUrl,
-    clusterExpansionData,
   } = useMapRouteData({
     viewState,
     viewContext,
@@ -257,21 +255,6 @@ export default function MapRoute() {
   const selectedAlbumTitle = albumDetail?.title;
 
   const handlePinClick = async (pin: MapPin) => {
-    if (!pin.isCluster) {
-      track('click_map_photo_pin', {
-        photo_id: String(pin.id),
-        /** @deprecated /map/me v1.1 응답에서 위치 정보 사라짐 */
-        location_name: '',
-      });
-      const pinSource =
-        viewContext.type === VIEW_CONTEXT_TYPE.ALBUM_DETAIL ? 'album_detail' : 'home_map';
-      const pinUrl = ROUTES.PHOTO.VIEW(pin.id);
-      pushKeepingMapView(
-        `${pinUrl}${pinUrl.includes('?') ? '&' : '?'}source=${pinSource}`,
-      );
-      return;
-    }
-
     const clusterId = pin.clusterId;
     if (!clusterId) return;
 
@@ -280,20 +263,16 @@ export default function MapRoute() {
       location_name: pin.regionName ?? '',
     });
 
-    let photos = clusterExpansionData?.get(clusterId);
-
-    if (!photos) {
-      try {
-        photos = await queryClient.fetchQuery(getGetClusterPhotosQueryOptions(clusterId));
-      } catch {
-        console.error('[MapRoute] Failed to load cluster photos');
-        return;
-      }
+    let photos;
+    try {
+      photos = await queryClient.fetchQuery(getGetClusterPhotosQueryOptions(clusterId));
+    } catch {
+      console.error('[MapRoute] Failed to load cluster photos');
+      return;
     }
 
     if (!photos?.length) return;
 
-    saveClusterToSession(clusterId, photos);
     const firstPhotoId = photos.find((photo) => !!photo.id)?.id;
     if (!firstPhotoId) return;
 

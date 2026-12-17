@@ -34,7 +34,6 @@ vi.mock('react-map-gl/mapbox', () => ({
     useImperativeHandle(ref, () => ({ flyTo: mapMock.flyTo }));
     return <div>{props.children}</div>;
   }),
-  Marker: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
 }));
 
 vi.mock('@/theme/font', () => ({ pretendard: { style: { fontFamily: 'Pretendard' } } }));
@@ -47,7 +46,6 @@ vi.mock('@/components/map/regionPhotoLayer/RegionPhotoLayer', () => ({
 vi.mock('@/components/map/regionPhotoLayer/useRegionPhotos', () => ({
   useRegionPhotos: () => ({
     regionPhotos: [],
-    pinPhotos: [],
     handleRegionClick: () => {},
   }),
 }));

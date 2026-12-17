@@ -64,7 +64,6 @@ export const usePrefetchSidoBoundary = () => {
  * 핀(행정구역 클러스터)에 필요한 경계 파일만 불러와 투영된 경계를 반환한다.
  *
  * @returns regionsByPath: 경계 파일 경로 → (구역 코드 → 투영된 경계)
- *          settledPaths: 로딩이 끝난(성공/실패) 경계 파일 경로
  */
 export const useRegionBoundaries = (pins: MapPin[]) => {
   // 응답이 바뀌어도 필요한 파일 목록이 같으면 같은 참조를 유지한다
@@ -82,12 +81,10 @@ export const useRegionBoundaries = (pins: MapPin[]) => {
   const combine = useCallback(
     (results: UseQueryResult<RegionBoundaryData>[]) => {
       const regionsByPath = new Map<string, Map<string, ProjectedRegion>>();
-      const settledPaths = new Set<string>();
       results.forEach((result, index) => {
         if (result.data) regionsByPath.set(paths[index], result.data.regions);
-        if (!result.isPending) settledPaths.add(paths[index]);
       });
-      return { regionsByPath, settledPaths };
+      return { regionsByPath };
     },
     [paths],
   );
