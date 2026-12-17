@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  clearAllMapViews,
   clearMapView,
+  clearMapViewsForPhotoChange,
   DEFAULT_MAP_VIEW_KEY,
   getMapViewKey,
   PERSISTED_MAP_VIEW_TTL_MS,
@@ -134,5 +136,63 @@ describe('mapViewStorage - 앱 재접속용 저장 만료', () => {
   it('저장 시각이 없는 예전 값은 만료로 본다', () => {
     localStorage.setItem('lokit:lastMapView:default', JSON.stringify(VIEW));
     expect(readPersistedMapView(DEFAULT_MAP_VIEW_KEY)).toBeNull();
+  });
+});
+
+describe('mapViewStorage - 저장값 지우기', () => {
+  beforeEach(() => {
+    sessionStorage.clear();
+    localStorage.clear();
+  });
+
+  const saveBoth = (key: string) => {
+    saveMapView(key, VIEW);
+    savePersistedMapView(key, VIEW);
+  };
+
+  const expectCleared = (key: string) => {
+    expect(readMapView(key)).toBeNull();
+    expect(readPersistedMapView(key)).toBeNull();
+  };
+
+  const expectKept = (key: string) => {
+    expect(readMapView(key)).toEqual(VIEW);
+    expect(readPersistedMapView(key)).toEqual(VIEW);
+  };
+
+  it('로그아웃용: 모든 앨범의 저장값을 지우고 다른 값은 남긴다', () => {
+    saveBoth(DEFAULT_MAP_VIEW_KEY);
+    saveBoth('5');
+    localStorage.setItem('other', 'keep');
+    sessionStorage.setItem('other', 'keep');
+
+    clearAllMapViews();
+
+    expectCleared(DEFAULT_MAP_VIEW_KEY);
+    expectCleared('5');
+    expect(localStorage.getItem('other')).toBe('keep');
+    expect(sessionStorage.getItem('other')).toBe('keep');
+  });
+
+  it('사진 변경용: 해당 앨범과 전체사진의 저장값만 지운다', () => {
+    saveBoth(DEFAULT_MAP_VIEW_KEY);
+    saveBoth('5');
+    saveBoth('6');
+
+    clearMapViewsForPhotoChange(5);
+
+    expectCleared(DEFAULT_MAP_VIEW_KEY);
+    expectCleared('5');
+    expectKept('6');
+  });
+
+  it('사진 변경용: 앨범을 모르면 전체사진의 저장값만 지운다', () => {
+    saveBoth(DEFAULT_MAP_VIEW_KEY);
+    saveBoth('5');
+
+    clearMapViewsForPhotoChange(undefined);
+
+    expectCleared(DEFAULT_MAP_VIEW_KEY);
+    expectKept('5');
   });
 });

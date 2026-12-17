@@ -119,3 +119,49 @@ export const readPersistedMapView = (key: string): LocationState | null => {
     return null;
   }
 };
+
+/** 앱 재접속 시 복원할 지도 위치·줌을 지움 */
+const clearPersistedMapView = (key: string): void => {
+  try {
+    localStorage.removeItem(getPersistedStorageKey(key));
+  } catch {
+    // ignore
+  }
+};
+
+/** storage에서 prefix로 시작하는 키를 모두 지움 */
+const removeKeysWithPrefix = (storage: Storage, prefix: string): void => {
+  const keys = Array.from({ length: storage.length }, (_, i) => storage.key(i)).filter(
+    (key): key is string => key?.startsWith(prefix) ?? false,
+  );
+  keys.forEach((key) => storage.removeItem(key));
+};
+
+/**
+ * 모든 앨범의 저장된 지도 위치·줌을 지움 (로그아웃·탈퇴 시)
+ * 같은 기기에서 다른 계정으로 로그인했을 때 이전 사용자가 보던 위치에서 시작하지 않도록
+ */
+export const clearAllMapViews = (): void => {
+  try {
+    removeKeysWithPrefix(sessionStorage, MAP_VIEW_KEY_PREFIX);
+    removeKeysWithPrefix(localStorage, PERSISTED_MAP_VIEW_KEY_PREFIX);
+  } catch {
+    // ignore
+  }
+};
+
+/**
+ * 사진을 올리거나 지웠을 때 해당 앨범과 전체사진의 저장된 지도 위치·줌을 지움
+ * 돌아왔을 때 예전 위치로 시작해 바뀐 사진이 화면 밖에 있지 않도록
+ * @param albumId - 사진이 속한 앨범 (모르면 전체사진만 지움)
+ */
+export const clearMapViewsForPhotoChange = (albumId: number | undefined): void => {
+  const keys =
+    albumId === undefined
+      ? [DEFAULT_MAP_VIEW_KEY]
+      : [DEFAULT_MAP_VIEW_KEY, String(albumId)];
+  keys.forEach((key) => {
+    clearMapView(key);
+    clearPersistedMapView(key);
+  });
+};

@@ -10,6 +10,7 @@ import {
   type PhotoListResponse,
 } from '@repo/api-client';
 import { invalidateCalendarQueries } from '@/utils/calendarQuery';
+import { clearMapViewsForPhotoChange } from '@/utils/mapViewStorage';
 import { useToast } from '@/components/toast/ToastProvider';
 import { useGoBackOrHome } from '@/hooks/useGoBackOrHome';
 
@@ -80,6 +81,9 @@ const usePhotoDelete = () => {
         );
       });
     }
+
+    // 돌아간 지도가 예전 위치로 시작하지 않도록 (즉시 이동하므로 삭제 완료 전에 지움)
+    clearMapViewsForPhotoChange(albumId);
 
     // 낙관적 업데이트: 삭제 완료를 기다리지 않고 즉시 이동
     showToast('사진이 삭제되었습니다');
