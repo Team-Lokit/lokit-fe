@@ -183,10 +183,6 @@ export type EventMap = {
     cluster_count: number;
     location_name: string;
   };
-  click_map_photo_pin: {
-    photo_id: string;
-    location_name: string;
-  };
   click_grid_photo_thumb: {
     photo_id: string;
     photo_date: string;

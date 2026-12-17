@@ -10,6 +10,11 @@
  *   - sgg_{5자리} → sgg.json (일반구만 시로 병합. 41111 → 41110 / 자치구·군은 그대로. 11215)
  *   - emd_{8자리} → emd/{시도}.json (adm_cd2 앞 8자리. 통계청 코드 adm_cd 는 쓰면 안 됨)
  *
+ * 속성: code, name(지도 라벨용 이름), lx/ly(라벨 위치. 단순화된 경계 안쪽 점 [경도, 위도])
+ *   - 시·도 name: 두 글자 약칭 (경기도 → 경기). 약칭이 없으면 원본 이름
+ *   - 시·군·구 name: 시군구명. 일반구는 상위 시 이름 (수원시장안구 → 수원시)
+ *   - 읍·면·동 name: 행정동명 (adm_nm 마지막 단어)
+ *
  * 갱신: 백엔드가 region 을 교체하면 같은 기준일로 다시 실행하고, 출력된 시·도/읍·면·동 수를
  * 백엔드 검증 결과와 비교한 뒤 기본 VERSION 과 이 주석의 기준일을 고친다.
  *   node scripts/build-region-boundaries.mjs ver20261001
@@ -33,6 +38,31 @@ const SIMPLIFY = {
 };
 /** 좌표 소수점 정밀도 (0.00001° ≈ 1m) */
 const PRECISION = '0.00001';
+
+/**
+ * 시·도 라벨 약칭 (지도 기본 라벨과 같은 두 글자 표기)
+ * 없는 코드는 원본 시도명을 쓴다. (12 전남광주통합특별시: 표기 미정)
+ */
+const SIDO_SHORT_NAME = {
+  11: '서울',
+  26: '부산',
+  27: '대구',
+  28: '인천',
+  30: '대전',
+  31: '울산',
+  36: '세종',
+  41: '경기',
+  43: '충북',
+  44: '충남',
+  47: '경북',
+  48: '경남',
+  50: '제주',
+  51: '강원',
+  52: '전북',
+};
+
+/** 라벨 위치: 경계 안쪽 점 (구멍·오목한 모양이어도 안쪽에 오도록 mapshaper inner point 사용) */
+const LABEL_POINT_EXPRESSION = 'lx=+this.innerX.toFixed(5), ly=+this.innerY.toFixed(5)';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const OUT_DIR = join(__dirname, '..', 'public', 'geo');
@@ -62,39 +92,54 @@ const download = async () => {
  */
 const isGeneralGu = (sggName) => /시.+구$/.test(sggName);
 
-/** 원본 속성(adm_cd2, sgg, sggnm, sido)으로 백엔드 clusterId 코드를 만든다. */
+/** 원본 속성(adm_cd2, sgg, sggnm, sido)으로 백엔드 clusterId 코드와 라벨 이름을 만든다. */
 const prepare = () => {
   const raw = JSON.parse(readFileSync(RAW_PATH, 'utf8'));
   const features = raw.features.map((feature) => {
-    const { adm_cd2: admCd2, sgg, sggnm, sido } = feature.properties;
+    const {
+      adm_cd2: admCd2,
+      adm_nm: admNm,
+      sgg,
+      sggnm,
+      sido,
+      sidonm,
+    } = feature.properties;
     const sggCode = String(sgg);
+    const sggName = String(sggnm);
+    const generalGu = isGeneralGu(sggName);
     return {
       type: 'Feature',
       geometry: feature.geometry,
       properties: {
         sd: String(sido),
+        sdName: SIDO_SHORT_NAME[sido] ?? String(sidonm),
         // 일반구는 상위 시(끝자리 0)로 병합. 41111 → 41110
-        sgg: isGeneralGu(String(sggnm)) ? `${sggCode.slice(0, 4)}0` : sggCode,
+        sgg: generalGu ? `${sggCode.slice(0, 4)}0` : sggCode,
+        sggName: generalGu ? sggName.match(/^(.+?시)/)[1] : sggName,
         emd: String(admCd2).slice(0, 8),
+        emdName: String(admNm).split(' ').at(-1),
       },
     };
   });
   writeFileSync(PREPARED_PATH, JSON.stringify({ type: 'FeatureCollection', features }));
 };
 
-const buildLevel = ({ field, simplify, output }) => {
+const buildLevel = ({ field, nameField, simplify, output }) => {
   run([
     '-i',
     PREPARED_PATH,
     '-dissolve',
     field,
+    `copy-fields=${nameField}`,
     '-rename-fields',
-    `code=${field}`,
+    `code=${field},name=${nameField}`,
     '-simplify',
     simplify,
     'keep-shapes',
+    '-each',
+    LABEL_POINT_EXPRESSION,
     '-filter-fields',
-    'code',
+    'code,name,lx,ly',
     '-o',
     output,
     'format=geojson',
@@ -113,9 +158,9 @@ const buildEmd = () => {
     SIMPLIFY.emd,
     'keep-shapes',
     '-each',
-    'code=emd',
+    `code=emd, name=emdName, ${LABEL_POINT_EXPRESSION}`,
     '-filter-fields',
-    'code',
+    'code,name,lx,ly',
     '-o',
     merged,
     'format=geojson',
@@ -177,10 +222,16 @@ const main = async () => {
 
   buildLevel({
     field: 'sd',
+    nameField: 'sdName',
     simplify: SIMPLIFY.sido,
     output: join(OUT_DIR, 'sido.json'),
   });
-  buildLevel({ field: 'sgg', simplify: SIMPLIFY.sgg, output: join(OUT_DIR, 'sgg.json') });
+  buildLevel({
+    field: 'sgg',
+    nameField: 'sggName',
+    simplify: SIMPLIFY.sgg,
+    output: join(OUT_DIR, 'sgg.json'),
+  });
   const emdFiles = buildEmd();
 
   printSummary(emdFiles);

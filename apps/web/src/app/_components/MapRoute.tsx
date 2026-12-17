@@ -15,12 +15,10 @@ import PhotoGridContainer from '@/components/photoGridContainer/PhotoGridContain
 import PhotoGridItem from '@/components/photoGridItem/PhotoGridItem';
 import CalendarView from './CalendarView';
 import HomeEmptyState from '@/components/common/homeEmptyState/HomeEmptyState';
-import CrossHairIcon from '@/assets/images/crossHair.svg';
-import CircleButton from '@/components/buttons/circleButton/CircleButton';
 import AddIcon from '@/assets/images/add.svg';
 import MenuButton from '@/components/buttons/menuButton/MenuButton';
 import TextButton from '@/components/buttons/textButton/TextButton';
-import { MapPin } from '@/types/map.type';
+import { MapRegion } from '@/types/map.type';
 import { ROUTES } from '@/constants/routes';
 import { VIEW_CONTEXT_TYPE } from '@/constants/viewContext';
 import { track } from '@/lib/analytics';
@@ -42,7 +40,6 @@ import { AlbumDeleteModalContainer } from './albumDeleteModal/AlbumDeleteModalCo
 import LocationPermissionModal from './locationPermissionModal/LocationPermissionModal';
 import PhotoSourceSheet from './photoSourceSheet/PhotoSourceSheet';
 import { validateCenterCoordinate } from '../_utils/mapRoute.calc';
-import { saveClusterToSession } from '@/utils/sessionStorage';
 import { readLastViewType, saveLastViewType } from '@/utils/viewTypeStorage';
 import { checkIsInWebView } from '@/utils/environment';
 import { useLocationPermissionModal } from '@/hooks/useLocationPermissionModal';
@@ -84,10 +81,23 @@ export default function MapRoute() {
   const { data: myPageData, isPending: isMyPagePending } = useGetMyPage();
 
   // 상태 관리
-  const { viewState, mapViewRef, handleViewStateChange, handleGoToCurrentLocation } =
-    useMapRouteViewState();
+  const {
+    viewState,
+    mapViewRef,
+    handleViewStateChange,
+    isViewRestored,
+    saveViewForReturn,
+  } = useMapRouteViewState();
 
   const { viewContext, setViewContext, selectedAlbumId } = useMapRouteViewContext();
+
+  const pushKeepingMapView = useCallback(
+    (url: string) => {
+      saveViewForReturn();
+      router.push(url);
+    },
+    [saveViewForReturn, router],
+  );
 
   // 데이터 페칭
   const {
@@ -95,10 +105,9 @@ export default function MapRoute() {
     albumDetail,
     isAlbumDetailLoading,
     albumMapInfo,
-    mapPins,
+    mapRegions,
     totalHistoryCount,
     profileImageUrl,
-    clusterExpansionData,
   } = useMapRouteData({
     viewState,
     viewContext,
@@ -167,6 +176,11 @@ export default function MapRoute() {
 
   // 앨범이 선택되었을 때 앨범의 중심 위치로 지도 이동
   useEffect(() => {
+    // 사진 상세·앨범 페이지에서 돌아와 직전 위치를 복원한 경우엔 그 위치를 유지
+    if (isViewRestored) {
+      return;
+    }
+
     if (!selectedAlbumId) {
       return;
     }
@@ -195,6 +209,7 @@ export default function MapRoute() {
       });
     }
   }, [
+    isViewRestored,
     selectedAlbumId,
     isCustomAlbumSelected,
     albumDetail,
@@ -239,48 +254,31 @@ export default function MapRoute() {
 
   const selectedAlbumTitle = albumDetail?.title;
 
-  const handlePinClick = async (pin: MapPin) => {
-    if (!pin.isCluster) {
-      track('click_map_photo_pin', {
-        photo_id: String(pin.id),
-        /** @deprecated /map/me v1.1 응답에서 위치 정보 사라짐 */
-        location_name: '',
-      });
-      const pinSource =
-        viewContext.type === VIEW_CONTEXT_TYPE.ALBUM_DETAIL ? 'album_detail' : 'home_map';
-      const pinUrl = ROUTES.PHOTO.VIEW(pin.id);
-      router.push(`${pinUrl}${pinUrl.includes('?') ? '&' : '?'}source=${pinSource}`);
-      return;
-    }
-
-    const clusterId = pin.clusterId;
+  const handleRegionClick = async (mapRegion: MapRegion) => {
+    const { clusterId } = mapRegion;
     if (!clusterId) return;
 
     track('click_photo_cluster', {
-      cluster_count: pin.imageCount,
-      location_name: pin.regionName ?? '',
+      cluster_count: mapRegion.imageCount,
+      location_name: mapRegion.regionName ?? '',
     });
 
-    let photos = clusterExpansionData?.get(clusterId);
-
-    if (!photos) {
-      try {
-        photos = await queryClient.fetchQuery(getGetClusterPhotosQueryOptions(clusterId));
-      } catch {
-        console.error('[MapRoute] Failed to load cluster photos');
-        return;
-      }
+    let photos;
+    try {
+      photos = await queryClient.fetchQuery(getGetClusterPhotosQueryOptions(clusterId));
+    } catch {
+      console.error('[MapRoute] Failed to load cluster photos');
+      return;
     }
 
     if (!photos?.length) return;
 
-    saveClusterToSession(clusterId, photos);
     const firstPhotoId = photos.find((photo) => !!photo.id)?.id;
     if (!firstPhotoId) return;
 
     const clusterSource =
       viewContext.type === VIEW_CONTEXT_TYPE.ALBUM_DETAIL ? 'album_detail' : 'home_map';
-    router.push(
+    pushKeepingMapView(
       `${ROUTES.PHOTO.VIEW_WITH_CLUSTER(firstPhotoId, clusterId)}&source=${clusterSource}`,
     );
   };
@@ -306,7 +304,7 @@ export default function MapRoute() {
     });
     setViewContext({ type: VIEW_CONTEXT_TYPE.ALBUM_DETAIL, albumId });
     setIsSidebarOpen(false);
-    router.push(`/album/${albumId}?${searchParams.toString()}`);
+    pushKeepingMapView(`/album/${albumId}?${searchParams.toString()}`);
   };
 
   const handleRenameAlbum = (albumId: number) => {
@@ -353,8 +351,8 @@ export default function MapRoute() {
         <MapView
           ref={mapViewRef}
           locationState={viewState}
-          pins={mapPins}
-          onPinClick={handlePinClick}
+          regions={mapRegions}
+          onRegionClick={handleRegionClick}
           onViewStateChange={handleViewStateChange}
         />
       )}
@@ -369,6 +367,7 @@ export default function MapRoute() {
                 ? viewContext.albumId
                 : undefined
             }
+            onOpenPhoto={pushKeepingMapView}
           />
         </S.CalendarViewContainer>
       )}
@@ -403,7 +402,7 @@ export default function MapRoute() {
                           ? 'album_detail'
                           : 'home_grid';
 
-                      router.push(
+                      pushKeepingMapView(
                         ROUTES.PHOTO.VIEW(photo.id!, {
                           source: gridSource,
                           ...(selectedAlbumId !== null
@@ -457,10 +456,6 @@ export default function MapRoute() {
             textAlign="left"
           />
         </MenuButton>
-
-        <CircleButton aria-label="현재 위치로 이동" onClick={handleGoToCurrentLocation}>
-          <CrossHairIcon />
-        </CircleButton>
       </S.ActionColumn>
 
       {activeView && activeView !== VIEW_TYPE.CALENDAR && (

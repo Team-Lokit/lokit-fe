@@ -9,6 +9,7 @@ import { useToast } from '@/components/toast/ToastProvider';
 import { useSignoutContext } from '@/app/signout/_contexts/SignoutContext';
 import { ROUTES } from '@/constants/routes';
 import { resetIdentity } from '@/lib/analytics';
+import { clearAllMapViews } from '@/utils/mapViewStorage';
 import * as S from './SignoutButtonClient.styles';
 
 export default function SignoutButtonClient() {
@@ -20,6 +21,7 @@ export default function SignoutButtonClient() {
     mutation: {
       onSuccess: () => {
         resetIdentity();
+        clearAllMapViews();
         window.location.href = ROUTES.LOGIN;
       },
       onError: (error) => {

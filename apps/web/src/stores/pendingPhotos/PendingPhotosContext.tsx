@@ -11,6 +11,7 @@ import {
   getPresignedUrl,
 } from '@repo/api-client';
 import { invalidateCalendarQueries } from '@/utils/calendarQuery';
+import { clearMapViewsForPhotoChange } from '@/utils/mapViewStorage';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   createContext,
@@ -159,6 +160,9 @@ export function PendingPhotosProvider({ children }: PropsWithChildren) {
       };
 
       setPendingPhotos((prev) => [pending, ...prev]);
+      // 앨범으로 돌아갔을 때 예전 위치로 시작해 올린 사진이 화면 밖에 있지 않도록
+      // (업로드 완료 전에 바로 앨범으로 돌아가므로 시작할 때 지움)
+      clearMapViewsForPhotoChange(albumId);
 
       // 비동기 업로드 파이프라인 시작
       (async () => {

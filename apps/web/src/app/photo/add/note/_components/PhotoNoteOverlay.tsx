@@ -18,7 +18,6 @@
 'use client';
 
 import { ROUTES } from '@/constants';
-import MapPreviewSheet from '@/components/map/mapPreview/MapPreviewSheet';
 import { usePendingPhotos } from '@/stores/pendingPhotos/PendingPhotosContext';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useRouter } from 'next/navigation';
@@ -99,7 +98,6 @@ export default function PhotoNoteOverlay({ onClose }: PhotoNoteOverlayProps) {
   const { addPendingPhoto } = usePendingPhotos();
   const isSubmittingRef = useRef(false);
   const shouldShowLocationUpdatedToastRef = useRef(false); // 사용자가 위치 선택 모달에서 수정한 건지 확인
-  const [isMapPreviewOpen, setIsMapPreviewOpen] = useState(false);
   const [isTooltipVisible, setIsTooltipVisible] = useState(true);
 
   useTrackPage(
@@ -399,12 +397,6 @@ export default function PhotoNoteOverlay({ onClose }: PhotoNoteOverlayProps) {
         onSelectLocation={setTempSelectedLocationId}
         onClose={handleLocationModalClose}
         onSubmit={handleSubmitLocation}
-      />
-
-      <MapPreviewSheet
-        isOpen={isMapPreviewOpen}
-        photoUrl={selectedPhoto.uri}
-        onClose={() => setIsMapPreviewOpen(false)}
       />
     </motion.div>
   );

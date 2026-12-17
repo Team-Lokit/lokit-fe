@@ -1,6 +1,5 @@
 'use client';
 
-import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { LocationState } from '@/types/map.type';
 import { useMapMe } from '@/hooks/queries/useMapMe';
@@ -15,7 +14,6 @@ import {
   type AlbumMapInfoResponse,
   type ClusterPhotoResponse,
 } from '@repo/api-client';
-import { MAP_CLUSTERING_CONFIG } from '@/constants/map';
 import { VIEW_CONTEXT_TYPE, type ViewContext } from '@/constants/viewContext';
 
 interface UseMapRouteDataProps {
@@ -29,18 +27,17 @@ interface UseMapRouteDataReturn {
   albumDetail: AlbumWithPhotosResponse | undefined | null;
   isAlbumDetailLoading: boolean;
   albumMapInfo: AlbumMapInfoResponse | undefined;
-  mapPins: ReturnType<typeof useMapMe>['mapPins'];
+  mapRegions: ReturnType<typeof useMapMe>['mapRegions'];
   totalHistoryCount: number | undefined;
   profileImageUrl: string | undefined;
   clusterLocationData: LocationInfoResponse | undefined;
   clusterPhotosData: ClusterPhotoResponse[] | undefined;
-  clusterExpansionData: Map<string, ClusterPhotoResponse[]> | undefined;
 }
 
 /**
  * 지도 표시에 필요한 모든 데이터를 페칭하는 커스텀 훅
  * /map/me 통합 API 사용으로 네트워크 효율성 개선
- * - photos/clusters: useMapMe에서 mapPins로 변환
+ * - 행정구역 클러스터: useMapMe에서 mapRegions로 변환
  * - 선택된 앨범의 상세 정보 및 맵 정보
  * - 클러스터의 위치 및 사진 정보
  */
@@ -57,11 +54,7 @@ export const useMapRouteData = ({
   const { data: albumMapInfo } = useGetAlbumMapInfo(selectedAlbumId ?? 0);
 
   // 앨범, 클러스터 조회
-  const {
-    response: mapMeResponse,
-    mapPins,
-    clusterExpansionData,
-  } = useMapMe({
+  const { response: mapMeResponse, mapRegions } = useMapMe({
     longitude: viewState.longitude,
     latitude: viewState.latitude,
     zoom: viewState.zoom,
@@ -92,38 +85,17 @@ export const useMapRouteData = ({
       ? viewContext.clusterId
       : null;
 
-  // 클라이언트 클러스터인지 판별
-  const isClientCluster = clusterId?.startsWith(
-    MAP_CLUSTERING_CONFIG.CLIENT_CLUSTER_PREFIX,
-  );
-
-  // 서버 클러스터인 경우에만 API 호출 (클라이언트 클러스터는 빈 문자열 전달)
-  const { data: serverClusterPhotosData } = useGetClusterPhotos(
-    isClientCluster || !clusterId ? '' : clusterId,
-  );
-
-  // 클라이언트 클러스터는 로컬 데이터 사용
-  const clientClusterPhotosData = useMemo(() => {
-    if (!isClientCluster || !clusterId || !clusterExpansionData) {
-      return undefined;
-    }
-    return clusterExpansionData.get(clusterId);
-  }, [isClientCluster, clusterId, clusterExpansionData]);
-
-  const clusterPhotosData = isClientCluster
-    ? clientClusterPhotosData
-    : serverClusterPhotosData;
+  const { data: clusterPhotosData } = useGetClusterPhotos(clusterId ?? '');
 
   return {
     albumList: mapMeResponse.data?.albums ?? [],
     albumDetail,
     isAlbumDetailLoading,
     albumMapInfo,
-    mapPins,
+    mapRegions,
     totalHistoryCount: mapMeResponse.data?.totalHistoryCount,
     profileImageUrl: mapMeResponse.data?.profileImageUrl,
     clusterLocationData,
     clusterPhotosData,
-    clusterExpansionData,
   };
 };
