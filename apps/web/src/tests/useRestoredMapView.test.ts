@@ -1,0 +1,141 @@
+import { act, renderHook } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useRestoredMapView } from '@/app/_hooks/useRestoredMapView';
+import {
+  DEFAULT_MAP_VIEW_KEY,
+  readMapView,
+  readPersistedMapView,
+  saveMapView,
+  savePersistedMapView,
+} from '@/utils/mapViewStorage';
+
+const mockPathname = vi.hoisted(() => ({ current: '/' }));
+
+vi.mock('next/navigation', () => ({
+  usePathname: () => mockPathname.current,
+}));
+
+vi.mock('@/hooks/useDefaultAlbumId', () => ({
+  useDefaultAlbumId: () => 1,
+}));
+
+const PERSISTED_VIEW = { latitude: 33.4996, longitude: 126.5312, zoom: 11 };
+const SESSION_VIEW = { latitude: 37.5665, longitude: 126.978, zoom: 13.2 };
+const MOVED_VIEW = { latitude: 35.1796, longitude: 129.0756, zoom: 12.4 };
+
+const setVisibilityState = (state: DocumentVisibilityState) => {
+  Object.defineProperty(document, 'visibilityState', {
+    configurable: true,
+    get: () => state,
+  });
+};
+
+/** 앱이 백그라운드로 내려가는 상황 (앱 종료 직전에도 발생) */
+const goToBackground = () => {
+  setVisibilityState('hidden');
+  document.dispatchEvent(new Event('visibilitychange'));
+};
+
+describe('useRestoredMapView - 앱 재접속 시 지도 위치·줌 복원', () => {
+  beforeEach(() => {
+    mockPathname.current = '/';
+    sessionStorage.clear();
+    localStorage.clear();
+    setVisibilityState('visible');
+  });
+
+  afterEach(() => {
+    setVisibilityState('visible');
+  });
+
+  it('세션 저장값이 없으면(앱 재시작) 마지막으로 보던 위치·줌으로 시작한다', () => {
+    savePersistedMapView(DEFAULT_MAP_VIEW_KEY, PERSISTED_VIEW);
+
+    const { result } = renderHook(() => useRestoredMapView());
+
+    expect(result.current.restoredView).toEqual(PERSISTED_VIEW);
+  });
+
+  it('사진 상세 등에서 돌아온 경우엔 세션 저장값이 우선한다', () => {
+    savePersistedMapView(DEFAULT_MAP_VIEW_KEY, PERSISTED_VIEW);
+    saveMapView(DEFAULT_MAP_VIEW_KEY, SESSION_VIEW);
+
+    const { result } = renderHook(() => useRestoredMapView());
+
+    expect(result.current.restoredView).toEqual(SESSION_VIEW);
+  });
+
+  it('앨범별로 마지막 위치·줌을 복원한다', () => {
+    savePersistedMapView('5', PERSISTED_VIEW);
+    mockPathname.current = '/album/6';
+
+    const { result: otherAlbum } = renderHook(() => useRestoredMapView());
+    expect(otherAlbum.current.restoredView).toBeNull();
+
+    mockPathname.current = '/album/5';
+    const { result: sameAlbum } = renderHook(() => useRestoredMapView());
+    expect(sameAlbum.current.restoredView).toEqual(PERSISTED_VIEW);
+  });
+
+  it('앱이 백그라운드로 내려가면 최신 위치·줌을 남겨 둔다', () => {
+    const { result } = renderHook(() => useRestoredMapView());
+
+    act(() => {
+      result.current.trackView(MOVED_VIEW);
+    });
+    act(() => {
+      goToBackground();
+    });
+
+    expect(readPersistedMapView(DEFAULT_MAP_VIEW_KEY)).toEqual(MOVED_VIEW);
+  });
+
+  it('페이지가 내려갈 때(pagehide)도 최신 위치·줌을 남겨 둔다', () => {
+    const { result } = renderHook(() => useRestoredMapView());
+
+    act(() => {
+      result.current.trackView(MOVED_VIEW);
+    });
+    act(() => {
+      window.dispatchEvent(new Event('pagehide'));
+    });
+
+    expect(readPersistedMapView(DEFAULT_MAP_VIEW_KEY)).toEqual(MOVED_VIEW);
+  });
+
+  it('다른 페이지로 이동하기 직전에도 앱 재접속용으로 남겨 둔다', () => {
+    const { result } = renderHook(() => useRestoredMapView());
+
+    act(() => {
+      result.current.trackView(MOVED_VIEW);
+      result.current.saveViewForReturn();
+    });
+
+    expect(readMapView(DEFAULT_MAP_VIEW_KEY)).toEqual(MOVED_VIEW);
+    expect(readPersistedMapView(DEFAULT_MAP_VIEW_KEY)).toEqual(MOVED_VIEW);
+  });
+
+  it('위치가 한 번도 정해지지 않았으면 기본 위치를 남기지 않는다', () => {
+    renderHook(() => useRestoredMapView());
+
+    act(() => {
+      goToBackground();
+    });
+
+    expect(readPersistedMapView(DEFAULT_MAP_VIEW_KEY)).toBeNull();
+  });
+
+  it('언마운트 후에는 백그라운드 전환에 반응하지 않는다', () => {
+    const { result, unmount } = renderHook(() => useRestoredMapView());
+
+    act(() => {
+      result.current.trackView(MOVED_VIEW);
+    });
+    unmount();
+    act(() => {
+      goToBackground();
+    });
+
+    expect(readPersistedMapView(DEFAULT_MAP_VIEW_KEY)).toBeNull();
+  });
+});
