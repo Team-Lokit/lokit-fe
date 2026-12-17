@@ -4,7 +4,7 @@ export const Container = styled.div`
   position: relative;
   width: 100%;
   height: 100dvh;
-  background: ${({ theme }) => theme.colors.grayScale[1000]};
+  background: ${({ theme }) => theme.colors.blackOpacity[100]};
   overflow: hidden;
   user-select: none;
 `;
