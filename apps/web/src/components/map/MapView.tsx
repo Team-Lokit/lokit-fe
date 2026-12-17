@@ -33,10 +33,17 @@ export interface MapViewHandle {
 
 const FLY_TO_DURATION = 1000;
 
+const isSameView = (a: LocationState, b: LocationState) =>
+  a.latitude === b.latitude && a.longitude === b.longitude && a.zoom === b.zoom;
+
 const MapView = forwardRef<MapViewHandle, MapViewProps>(
   ({ locationState, pins, onPinClick, onViewStateChange }, ref) => {
     const mapRef = useRef<MapRef>(null);
     const isProgrammaticMoveRef = useRef(false);
+    // 지도가 지금 있는(또는 flyTo 로 가고 있는) 위치
+    // 사용자가 움직인 위치가 디바운스를 거쳐 locationState 로 되돌아왔을 때 다시 flyTo 하지 않기 위함
+    // (flyTo 는 진행 중인 사용자 제스처를 멈추므로, 같은 위치로 flyTo 하면 핀치·드래그가 끊김)
+    const currentViewRef = useRef<LocationState>(locationState);
     const [isBaseReady, setIsBaseReady] = useState(false);
     const handleBaseReady = useCallback(() => setIsBaseReady(true), []);
 
@@ -64,6 +71,8 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
 
     useEffect(() => {
       if (locationState && mapRef.current) {
+        if (isSameView(locationState, currentViewRef.current)) return;
+        currentViewRef.current = locationState;
         isProgrammaticMoveRef.current = true;
         mapRef.current.flyTo({
           center: [locationState.longitude, locationState.latitude],
@@ -93,11 +102,13 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
           onClick={handleRegionClick}
           onMove={(evt) => {
             if (!isProgrammaticMoveRef.current && onViewStateChange) {
-              onViewStateChange({
+              const view = {
                 latitude: evt.viewState.latitude,
                 longitude: evt.viewState.longitude,
                 zoom: evt.viewState.zoom,
-              });
+              };
+              currentViewRef.current = view;
+              onViewStateChange(view);
             }
           }}
           onMoveEnd={() => {
