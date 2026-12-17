@@ -8,7 +8,7 @@ export default defineConfig(async () => {
     plugins: [react(), tsconfigPaths()],
     test: {
       globals: true,
-      environment: 'jsdom',
+      environment: './src/tests/jsdomEnvironment.ts',
       setupFiles: './src/tests/setupTests.ts',
       exclude: [...configDefaults.exclude, 'e2e/**'],
       css: true,
