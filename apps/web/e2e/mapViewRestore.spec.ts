@@ -25,16 +25,6 @@ const getPersistedMapViewKey = (albumKey = 'default') => `lokit:lastMapView:${al
 const readPersistedMapView = (page: Page, storageKey = getPersistedMapViewKey()) =>
   page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? 'null'), storageKey);
 
-/** 앱이 백그라운드로 내려가는 상황 (앱 종료 직전에도 발생) */
-const goToBackground = (page: Page) =>
-  page.evaluate(() => {
-    Object.defineProperty(document, 'visibilityState', {
-      configurable: true,
-      get: () => 'hidden',
-    });
-    document.dispatchEvent(new Event('visibilitychange'));
-  });
-
 /**
  * 앱을 껐다가 다시 켜는 상황
  * 같은 브라우저 컨텍스트의 새 탭은 localStorage 는 공유하고 sessionStorage 는 비어 있다.
@@ -130,14 +120,12 @@ test.describe('지도 위치 복원', () => {
     await page.mouse.down();
     await page.mouse.move(startX + 60, startY, { steps: 10 });
     await page.waitForTimeout(1500);
-    await goToBackground(page);
     const paused = await readPersistedMapView(page);
 
     // 이어서 같은 방향으로 더 끈다
     await page.mouse.move(startX + 160, startY, { steps: 10 });
     await page.mouse.up();
     await page.waitForTimeout(1500);
-    await goToBackground(page);
     const released = await readPersistedMapView(page);
 
     // 멈춘 뒤에 끈 만큼 지도가 더 이동해 있어야 한다 (오른쪽으로 끌면 경도가 줄어든다)
@@ -181,35 +169,7 @@ test.describe('지도 위치 복원', () => {
     expect(await readSavedMapView(page)).toEqual(savedHome);
   });
 
-  test('앱을 껐다 다시 켜도 마지막으로 보던 지도 위치·줌에서 시작한다', async ({
-    page,
-    context,
-  }) => {
-    await context.addCookies(AUTH_COOKIES);
-    await page.goto(ROUTES.HOME);
-    await page.getByLabel('지도보기').click();
-
-    // 지도를 확대한 뒤 앱이 백그라운드로 내려가면 재접속용으로 저장된다
-    await zoomInMap(page);
-    await goToBackground(page);
-    const persisted = await readPersistedMapView(page);
-    expect(persisted.zoom).toBeGreaterThan(DEFAULT_ZOOM + 1);
-
-    // 앱을 다시 켜면 세션 저장값 없이 시작한다
-    const relaunched = await relaunchApp(page, ROUTES.HOME);
-    expect(await readSavedMapView(relaunched)).toBeNull();
-
-    // 앨범 중심 이동 등으로 기본 위치로 되돌아가지 않는지 충분히 기다린 뒤 확인
-    await relaunched.getByLabel('지도보기').click();
-    await expect(relaunched.locator('.mapboxgl-canvas')).toBeVisible();
-    await relaunched.waitForTimeout(2000);
-
-    // 지도를 건드리지 않고 떠나면 마지막으로 보던 위치·줌이 그대로 저장된다
-    await openFirstPhoto(relaunched);
-    expect(await readSavedMapView(relaunched)).toEqual(persisted);
-  });
-
-  test('백그라운드 전환 없이 바로 종료돼도(앱 전환기에서 종료) 마지막 위치·줌에서 시작한다', async ({
+  test('앱을 껐다 다시 켜도(백그라운드 전환 없이 바로 종료) 마지막으로 보던 지도 위치·줌에서 시작한다', async ({
     page,
     context,
   }) => {
@@ -222,8 +182,11 @@ test.describe('지도 위치 복원', () => {
     const persisted = await readPersistedMapView(page);
     expect(persisted?.zoom).toBeGreaterThan(DEFAULT_ZOOM + 1);
 
-    // 앱을 다시 켜고 기다린 뒤, 지도를 건드리지 않고 떠나면 마지막 위치·줌이 그대로 저장된다
+    // 앱을 다시 켜면 세션 저장값 없이 시작한다
     const relaunched = await relaunchApp(page, ROUTES.HOME);
+    expect(await readSavedMapView(relaunched)).toBeNull();
+
+    // 앨범 중심 이동 등으로 되돌아가지 않는지 충분히 기다린 뒤, 지도를 건드리지 않고 떠나면 마지막 위치·줌이 그대로 저장된다
     await relaunched.getByLabel('지도보기').click();
     await expect(relaunched.locator('.mapboxgl-canvas')).toBeVisible();
     await relaunched.waitForTimeout(2000);
@@ -245,10 +208,9 @@ test.describe('지도 위치 복원', () => {
     const persistedHome = await readPersistedMapView(page);
     expect(persistedHome.zoom).toBeGreaterThan(DEFAULT_ZOOM + 1);
 
-    // 앨범 A 에서 확대한 뒤 앱이 백그라운드로 내려간다
+    // 앨범 A 에서 확대한 뒤 앱이 종료된다
     await page.waitForTimeout(1500);
     await zoomInMap(page);
-    await goToBackground(page);
     const persistedA = await readPersistedMapView(page, getPersistedMapViewKey(albumA));
     expect(persistedA).not.toBeNull();
     expect(persistedA).not.toEqual(persistedHome);

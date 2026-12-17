@@ -25,29 +25,11 @@ const MOVED_VIEW = { latitude: 35.1796, longitude: 129.0756, zoom: 12.4 };
 /** 지도 조작이 끝난 뒤 재접속용으로 저장하기까지 기다리는 시간 */
 const PERSIST_DELAY_MS = 500;
 
-const setVisibilityState = (state: DocumentVisibilityState) => {
-  Object.defineProperty(document, 'visibilityState', {
-    configurable: true,
-    get: () => state,
-  });
-};
-
-/** 앱이 백그라운드로 내려가는 상황 (앱 종료 직전에도 발생) */
-const goToBackground = () => {
-  setVisibilityState('hidden');
-  document.dispatchEvent(new Event('visibilitychange'));
-};
-
 describe('useRestoredMapView - 앱 재접속 시 지도 위치·줌 복원', () => {
   beforeEach(() => {
     mockPathname.current = '/';
     sessionStorage.clear();
     localStorage.clear();
-    setVisibilityState('visible');
-  });
-
-  afterEach(() => {
-    setVisibilityState('visible');
   });
 
   it('세션 저장값이 없으면(앱 재시작) 마지막으로 보던 위치·줌으로 시작한다', () => {
@@ -77,32 +59,6 @@ describe('useRestoredMapView - 앱 재접속 시 지도 위치·줌 복원', () 
     mockPathname.current = '/album/5';
     const { result: sameAlbum } = renderHook(() => useRestoredMapView());
     expect(sameAlbum.current.restoredView).toEqual(PERSISTED_VIEW);
-  });
-
-  it('앱이 백그라운드로 내려가면 최신 위치·줌을 남겨 둔다', () => {
-    const { result } = renderHook(() => useRestoredMapView());
-
-    act(() => {
-      result.current.trackView(MOVED_VIEW);
-    });
-    act(() => {
-      goToBackground();
-    });
-
-    expect(readPersistedMapView(DEFAULT_MAP_VIEW_KEY)).toEqual(MOVED_VIEW);
-  });
-
-  it('페이지가 내려갈 때(pagehide)도 최신 위치·줌을 남겨 둔다', () => {
-    const { result } = renderHook(() => useRestoredMapView());
-
-    act(() => {
-      result.current.trackView(MOVED_VIEW);
-    });
-    act(() => {
-      window.dispatchEvent(new Event('pagehide'));
-    });
-
-    expect(readPersistedMapView(DEFAULT_MAP_VIEW_KEY)).toEqual(MOVED_VIEW);
   });
 
   it('다른 페이지로 이동하기 직전에도 앱 재접속용으로 남겨 둔다', () => {
@@ -176,24 +132,10 @@ describe('useRestoredMapView - 앱 재접속 시 지도 위치·줌 복원', () 
   });
 
   it('위치가 한 번도 정해지지 않았으면 기본 위치를 남기지 않는다', () => {
-    renderHook(() => useRestoredMapView());
+    const { result } = renderHook(() => useRestoredMapView());
 
     act(() => {
-      goToBackground();
-    });
-
-    expect(readPersistedMapView(DEFAULT_MAP_VIEW_KEY)).toBeNull();
-  });
-
-  it('언마운트 후에는 백그라운드 전환에 반응하지 않는다', () => {
-    const { result, unmount } = renderHook(() => useRestoredMapView());
-
-    act(() => {
-      result.current.trackView(MOVED_VIEW);
-    });
-    unmount();
-    act(() => {
-      goToBackground();
+      result.current.saveViewForReturn();
     });
 
     expect(readPersistedMapView(DEFAULT_MAP_VIEW_KEY)).toBeNull();

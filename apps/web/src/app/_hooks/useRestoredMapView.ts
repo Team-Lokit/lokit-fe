@@ -31,8 +31,8 @@ interface UseRestoredMapViewReturn {
  * - 앨범별로 기억 (홈과 기본 앨범은 같은 전체사진으로 취급)
  * - 사진 상세 등에서 돌아온 경우: 떠나기 직전 위치·줌을 한 번만 복원 (sessionStorage)
  * - 앱을 다시 켠 경우: 마지막으로 보던 위치·줌으로 시작 (localStorage)
- *   지도 조작이 끝나고 잠시 뒤 저장 (앱 전환기에서 바로 종료하면 백그라운드 이벤트 없이 꺼지므로)
- *   앱이 백그라운드로 내려가거나 페이지가 내려갈 때, 다른 페이지로 이동하기 직전에도 저장
+ *   지도 조작이 끝나고 잠시 뒤, 다른 페이지로 이동하기 직전에 저장
+ *   (iOS WebView 는 앱 전환기에서 종료하면 visibilitychange·pagehide 없이 꺼지므로 생명주기 이벤트에 기대지 않음)
  */
 export const useRestoredMapView = (): UseRestoredMapViewReturn => {
   const pathname = usePathname();
@@ -74,19 +74,6 @@ export const useRestoredMapView = (): UseRestoredMapViewReturn => {
       if (persistTimerRef.current) clearTimeout(persistTimerRef.current);
     };
   }, []);
-
-  // 앱이 백그라운드로 내려가거나(앱 종료 직전 포함) 페이지가 내려갈 때 재접속용으로 저장
-  useEffect(() => {
-    const handleVisibilityChange = () => {
-      if (document.visibilityState === 'hidden') persistView();
-    };
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-    window.addEventListener('pagehide', persistView);
-    return () => {
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
-      window.removeEventListener('pagehide', persistView);
-    };
-  }, [persistView]);
 
   const saveViewForReturn = useCallback(() => {
     if (!latestViewRef.current) return;
