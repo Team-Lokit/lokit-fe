@@ -110,6 +110,40 @@ test.describe('지도 위치 복원', () => {
     expect(await readSavedMapView(page)).toEqual(saved);
   });
 
+  test('지도를 끄는 도중 잠시 멈췄다가 이어서 끌어도 끝까지 따라온다', async ({
+    page,
+    context,
+  }) => {
+    await context.addCookies(AUTH_COOKIES);
+    await page.goto(ROUTES.HOME);
+    await page.getByLabel('지도보기').click();
+    const canvas = page.locator('.mapboxgl-canvas');
+    await expect(canvas).toBeVisible();
+    await page.waitForTimeout(2000);
+
+    const box = await canvas.boundingBox();
+    const startX = box!.x + box!.width / 2;
+    const startY = box!.y + box!.height / 2;
+
+    // 손을 떼지 않은 채 끌다가 디바운스(0.5초)가 지나도록 멈춘다
+    await page.mouse.move(startX, startY);
+    await page.mouse.down();
+    await page.mouse.move(startX + 60, startY, { steps: 10 });
+    await page.waitForTimeout(1500);
+    await goToBackground(page);
+    const paused = await readPersistedMapView(page);
+
+    // 이어서 같은 방향으로 더 끈다
+    await page.mouse.move(startX + 160, startY, { steps: 10 });
+    await page.mouse.up();
+    await page.waitForTimeout(1500);
+    await goToBackground(page);
+    const released = await readPersistedMapView(page);
+
+    // 멈춘 뒤에 끈 만큼 지도가 더 이동해 있어야 한다 (오른쪽으로 끌면 경도가 줄어든다)
+    expect(released.longitude).toBeLessThan(paused.longitude - 0.1);
+  });
+
   test('다른 앨범에 다녀와도 앨범마다 보던 지도 위치·줌이 유지된다', async ({
     page,
     context,
