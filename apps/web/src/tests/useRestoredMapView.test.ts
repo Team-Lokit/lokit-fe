@@ -116,18 +116,15 @@ describe('useRestoredMapView - 앱 재접속 시 지도 위치·줌 복원', () 
       expect(readPersistedMapView(DEFAULT_MAP_VIEW_KEY)).toEqual(MOVED_VIEW);
     });
 
-    it('언마운트 후에는 남기지 않는다', () => {
+    it('조작 직후 다른 페이지로 이동하면(알림·마이페이지 등) 기다리지 않고 바로 남긴다', () => {
       const { result, unmount } = renderHook(() => useRestoredMapView());
 
       act(() => {
         result.current.trackView(MOVED_VIEW);
       });
       unmount();
-      act(() => {
-        vi.advanceTimersByTime(PERSIST_DELAY_MS);
-      });
 
-      expect(readPersistedMapView(DEFAULT_MAP_VIEW_KEY)).toBeNull();
+      expect(readPersistedMapView(DEFAULT_MAP_VIEW_KEY)).toEqual(MOVED_VIEW);
     });
   });
 

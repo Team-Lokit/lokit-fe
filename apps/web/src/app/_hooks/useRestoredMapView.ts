@@ -69,11 +69,12 @@ export const useRestoredMapView = (): UseRestoredMapViewReturn => {
     [persistView],
   );
 
+  // 조작 직후 다른 페이지로 이동하면(알림·마이페이지 등) 기다리던 저장을 바로 실행
   useEffect(() => {
     return () => {
-      if (persistTimerRef.current) clearTimeout(persistTimerRef.current);
+      if (persistTimerRef.current) persistView();
     };
-  }, []);
+  }, [persistView]);
 
   const saveViewForReturn = useCallback(() => {
     if (!latestViewRef.current) return;
