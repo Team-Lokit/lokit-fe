@@ -52,8 +52,8 @@ const convertRegionClusterToMapPin = (cluster: RegionClusterResponse): MapPin =>
 /**
  * /map/me v2 API를 호출하여 앨범, 사진, 행정구역 클러스터 데이터를 한 번에 조회
  * - photos/clusters: 이 훅에서 mapPins로 변환
- * - 줌레벨 < 15: 행정구역(시·도 / 시·군·구 / 읍·면·동) 클러스터 → 지도에서 영역(경계 모양)으로 표시
- * - 줌레벨 >= MAP_CLUSTERING_CONFIG.CLIENT_CLUSTERING_MIN_ZOOM: 클라이언트 측 Supercluster로 동적 클러스터링
+ * - 행정구역(시·도 / 시·군·구 / 읍·면·동) 클러스터 → 지도에서 영역(경계 모양)으로 표시
+ * - 줌 15 이상에서도 요청 줌을 MAP_REGION_CONFIG.MAX_REQUEST_ZOOM 으로 제한해 읍·면·동 영역을 유지
  */
 export const useMapMe = ({ longitude, latitude, zoom, albumId }: GetMapMeV11Params) => {
   const [lastDataVersion, setLastDataVersion] = useState<number | undefined>(undefined);
@@ -71,14 +71,17 @@ export const useMapMe = ({ longitude, latitude, zoom, albumId }: GetMapMeV11Para
     return '';
   }, [longitude, latitude]);
 
+  // 줌 15 이상에서도 개별 사진(핀) 대신 읍·면·동 클러스터(영역)를 받도록 요청 줌을 제한
+  const requestZoom = Math.min(zoom, MAP_REGION_CONFIG.MAX_REQUEST_ZOOM);
+
   const params = useMemo(
     () => ({
       longitude: longitude ?? 0,
       latitude: latitude ?? 0,
-      zoom,
+      zoom: requestZoom,
       ...(albumId ? { albumId } : {}),
     }),
-    [longitude, latitude, zoom, albumId],
+    [longitude, latitude, requestZoom, albumId],
   );
 
   const response = useQuery({
@@ -130,7 +133,7 @@ export const useMapMe = ({ longitude, latitude, zoom, albumId }: GetMapMeV11Para
     }
 
     // 줌레벨 < CLIENT_CLUSTERING_MIN_ZOOM: 서버 행정구역 클러스터 사용
-    if (zoom < MAP_CLUSTERING_CONFIG.CLIENT_CLUSTERING_MIN_ZOOM) {
+    if (requestZoom < MAP_CLUSTERING_CONFIG.CLIENT_CLUSTERING_MIN_ZOOM) {
       const clusterPins: MapPin[] = (data.clusters ?? []).map(
         convertRegionClusterToMapPin,
       );
@@ -201,7 +204,7 @@ export const useMapMe = ({ longitude, latitude, zoom, albumId }: GetMapMeV11Para
     clusterExpansionCacheRef.current = mergedClusterExpansionData;
 
     return { mapPins, clusterExpansionData: mergedClusterExpansionData };
-  }, [response.data, zoom, bbox ?? '', superclusterInstance]);
+  }, [response.data, requestZoom, zoom, bbox ?? '', superclusterInstance]);
 
   // 개별 값 추출 (메모이제이션으로 불필요한 리렌더링 방지)
   const mapPins: MapPin[] = useMemo(

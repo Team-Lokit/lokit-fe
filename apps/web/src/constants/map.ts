@@ -35,7 +35,7 @@ export const BBOX_ZOOM_CALCULATION = {
 /**
  * 행정구역 영역 설정
  * 백엔드 /map/me v2 응답의 clusterId prefix 와 경계 파일 경로를 매핑한다.
- * - 줌 < 8: 시·도 / 8 ≤ 줌 < 12: 시·군·구 / 12 ≤ 줌 < 15: 읍·면·동 / 줌 ≥ 15: 개별 사진
+ * - 줌 < 8: 시·도 / 8 ≤ 줌 < 12: 시·군·구 / 12 ≤ 줌: 읍·면·동 (백엔드는 줌 ≥ 15 에서 개별 사진을 주므로 요청 줌을 제한)
  */
 export const MAP_REGION_CONFIG = {
   /** /map/me 행정구역 클러스터 응답 버전 헤더 */
@@ -57,6 +57,12 @@ export const MAP_REGION_CONFIG = {
     sgg: 8,
     emd: 12,
   },
+  /**
+   * /map/me 에 요청하는 최대 줌
+   * 백엔드는 줌 15 이상이면 개별 사진을 내려주지만, 더 확대해도 갑자기 핀으로 바뀌지 않고
+   * 읍·면·동 영역을 유지하도록 요청 줌을 읍·면·동 단계 안으로 제한한다.
+   */
+  MAX_REQUEST_ZOOM: 14,
 } as const;
 
 /**
