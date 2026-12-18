@@ -33,6 +33,7 @@ const useAlbumAdd = ({ onSuccess, onCreated }: UseAlbumAddOptions = {}) => {
           // getMapMe 관련 모든 쿼리 invalidate (params 무관)
           queryClient.invalidateQueries({ queryKey: getGetMapMeV11QueryKey() });
           showToast('앨범이 생성되었어요');
+          setAlbumName('');
           onCreated?.(response, nextTitle);
           onSuccess?.();
         },
