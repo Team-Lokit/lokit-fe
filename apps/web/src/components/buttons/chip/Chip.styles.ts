@@ -8,7 +8,7 @@ import CancelSvg from '@/assets/images/cancel.svg';
 const variantStyles = {
   black: (theme: Theme) => css`
     background: ${theme.colors.blackOpacity[20]};
-    color: ${theme.colors.text.primary};
+    color: ${theme.colors.grayScale[100]};
     backdrop-filter: ${theme.effects.backdropBlur[25]};
     -webkit-backdrop-filter: ${theme.effects.backdropBlur[25]};
   `,

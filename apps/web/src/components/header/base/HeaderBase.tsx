@@ -12,7 +12,7 @@ export interface HeaderBaseProps {
   right?: ReactNode;
   /**
    * 배경
-   * - default: 옅은 검정 그라데이션
+   * - default: 검정 그라데이션 (헤더 아래로 길게 내려옴)
    * - transparent: 투명
    * - dim: 진한 검정 그라데이션
    */

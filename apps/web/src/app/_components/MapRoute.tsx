@@ -343,6 +343,7 @@ export default function MapRoute() {
             isCustomAlbumSelected ? () => handleDeleteAlbum(selectedAlbumId) : undefined
           }
           onClickAlarm={() => router.push(ROUTES.NOTIFICATIONS)}
+          showGradient={activeView !== VIEW_TYPE.CALENDAR}
         />
       </S.HeaderContainer>
 

@@ -2,7 +2,7 @@ import BellIcon from '@/assets/images/bell.svg';
 import BellCircleIcon from '@/assets/images/bellCircle.svg';
 import HamburgerIcon from '@/assets/images/hamburger.svg';
 import CrossfadeText from '@/components/common/crossfadeText/CrossfadeText';
-import HeaderBase from '../base/HeaderBase';
+import HeaderBase, { type HeaderBackground } from '../base/HeaderBase';
 import HeaderIconButton from '../base/HeaderIconButton';
 import * as S from './ExploreHeader.styles';
 
@@ -17,6 +17,8 @@ export interface ExploreHeaderProps {
   hasUnreadNotification?: boolean;
   /** 우측 버튼 커스텀 슬롯 (지정 시 알림 버튼 대체) */
   rightSlot?: React.ReactNode;
+  /** 배경 (기본: 검정 그라데이션) */
+  background?: HeaderBackground;
 }
 
 const ExploreHeader = ({
@@ -25,9 +27,11 @@ const ExploreHeader = ({
   onClickAlarm,
   hasUnreadNotification,
   rightSlot,
+  background,
 }: ExploreHeaderProps) => {
   return (
     <HeaderBase
+      background={background}
       left={
         <HeaderIconButton
           icon={HamburgerIcon}
