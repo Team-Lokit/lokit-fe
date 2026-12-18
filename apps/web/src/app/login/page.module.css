@@ -1,12 +1,18 @@
 .wrapper {
   display: flex;
   flex-direction: column;
-  gap: 28px;
-  justify-content: center;
+  gap: 8px;
   min-height: 100vh;
   min-height: 100svh;
   min-height: 100dvh;
   background-color: #000000; /* blackOpacity[100] */
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  padding-top: 40px;
 }
 
 .srOnly {
