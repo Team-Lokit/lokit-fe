@@ -92,6 +92,15 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
             [133, 43],
           ]}
           maxPitch={0}
+          // 확대하다가 각도가 돌아가지 않도록 회전 조작을 모두 막는다
+          dragRotate={false}
+          pitchWithRotate={false}
+          touchPitch={false}
+          onLoad={(evt) => {
+            // 핀치는 확대·회전을 함께 처리하므로 확대만 남기고 회전을 끈다
+            evt.target.touchZoomRotate.disableRotation();
+            evt.target.keyboard.disableRotation();
+          }}
           // 지구본 투영이면 영역(SVG)이 경계와 어긋나므로 평면 지도로 고정
           projection="mercator"
           onClick={handleRegionClick}
