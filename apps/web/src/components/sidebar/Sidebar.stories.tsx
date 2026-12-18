@@ -61,6 +61,14 @@ export const EmptyAlbums: Story = {
   },
 };
 
+/** 비로그인 둘러보기: 빈 '전체사진'과 하단 '로그인을 해주세요' */
+export const Guest: Story = {
+  args: {
+    isLoggedIn: false,
+    albums: [{ id: 0, title: '전체사진', photoCount: 0 }],
+  },
+};
+
 export const ManyAlbums: Story = {
   args: {
     albums: [
