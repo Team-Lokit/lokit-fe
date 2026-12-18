@@ -8,18 +8,29 @@ import { PropsWithChildren, useEffect, useMemo, useState } from 'react';
 import { theme } from '@/theme';
 import { EnableMockClient } from '@/mocks/EnableMockClient';
 import GlobalStyles from '@/theme/globalStyles';
-import { setAuthHeaderProvider, setErrorCaptureProvider } from '@repo/api-client';
+import {
+  setAuthHeaderProvider,
+  setErrorCaptureProvider,
+  setRedirectOnUnauthorized,
+} from '@repo/api-client';
 import { captureApiError } from '@repo/sentry';
 import { ToastProvider } from '@/components/toast';
 import { PhotoProvider } from './photo/_contexts/PhotoContext';
 import { PendingPhotosProvider } from '@/stores/pendingPhotos/PendingPhotosContext';
+import { AuthProvider } from '@/stores/auth/AuthContext';
 import { useInitAnalytics } from '@/hooks/analytics/useInitAnalytics';
 import { useForegroundPushToast } from '@/hooks/useForegroundPushToast';
 import { usePushClickNavigation } from '@/hooks/usePushClickNavigation';
 
+/** orval이 만든 백엔드 API 쿼리 key는 `/photos/1`처럼 경로로 시작한다 */
+const isBackendApiQuery = (queryKey: readonly unknown[]) =>
+  typeof queryKey[0] === 'string' && queryKey[0].startsWith('/');
+
 export type AppProvidersProps = PropsWithChildren<{
   showDevtools?: boolean;
   enableMocking?: boolean;
+  /** 토큰 쿠키 존재 여부. 비로그인이면 API를 호출하지 않고 둘러보기만 허용한다 */
+  isLoggedIn?: boolean;
 }>;
 
 // useToast를 쓰는 훅이라 ToastProvider 안에서 실행한다
@@ -32,7 +43,11 @@ export function AppProviders({
   children,
   showDevtools = true,
   enableMocking = false,
+  isLoggedIn = true,
 }: AppProvidersProps) {
+  // 자식의 첫 쿼리보다 먼저 적용돼야 해서 effect가 아닌 렌더 중에 설정한다 (같은 값을 다시 넣어도 무해)
+  setRedirectOnUnauthorized(isLoggedIn);
+
   const [queryClient] = useState(
     () =>
       new QueryClient({
@@ -41,6 +56,9 @@ export function AppProviders({
             staleTime: 1000 * 30,
             refetchOnWindowFocus: false,
             retry: 1,
+            // 비로그인 둘러보기 중에는 인증이 필요한 백엔드 API만 호출하지 않는다.
+            // 지도 경계처럼 로그인과 무관한 쿼리(정적 파일 등)는 그대로 둔다.
+            enabled: (query) => isLoggedIn || !isBackendApiQuery(query.queryKey),
           },
         },
       }),
@@ -87,12 +105,14 @@ export function AppProviders({
       <ThemeProvider theme={theme}>
         <GlobalStyles />
         <QueryClientProvider client={queryClient}>
-          <PhotoProvider>
-            <ToastProvider>
-              <ForegroundPushToastListener />
-              <PendingPhotosProvider>{children}</PendingPhotosProvider>
-            </ToastProvider>
-          </PhotoProvider>
+          <AuthProvider isLoggedIn={isLoggedIn}>
+            <PhotoProvider>
+              <ToastProvider>
+                <ForegroundPushToastListener />
+                <PendingPhotosProvider>{children}</PendingPhotosProvider>
+              </ToastProvider>
+            </PhotoProvider>
+          </AuthProvider>
           {showDevtools ? <ReactQueryDevtools initialIsOpen={false} /> : null}
         </QueryClientProvider>
       </ThemeProvider>

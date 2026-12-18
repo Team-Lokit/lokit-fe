@@ -4,6 +4,8 @@ import { pretendard } from '@/theme/font';
 import EmotionRegistry from './emotion-registry';
 import LayoutClient from '@/components/layout/Layout.client';
 import Script from 'next/script';
+import { cookies } from 'next/headers';
+import { ACCESS_TOKEN_COOKIE, REFRESH_TOKEN_COOKIE } from '@/constants/cookie';
 import GtmScript from '@/components/analytics/GtmScript';
 import GtmNoScript from '@/components/analytics/GtmNoScript';
 
@@ -46,12 +48,17 @@ const enableMocking = process.env.NEXT_PUBLIC_ENABLE_MOCK === 'true';
 const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL;
 const apiOrigin = apiBaseUrl?.startsWith('http') ? new URL(apiBaseUrl).origin : null;
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
   const beusableId = process.env.NEXT_PUBLIC_BEUSABLE_ID;
+
+  // 미들웨어와 같은 기준: access·refresh가 모두 없을 때만 비로그인으로 본다
+  const cookieStore = await cookies();
+  const isLoggedIn =
+    cookieStore.has(ACCESS_TOKEN_COOKIE) || cookieStore.has(REFRESH_TOKEN_COOKIE);
 
   return (
     // 앱 WebView가 <html>에 safe area CSS 변수를 주입하므로 서버 HTML과 style 속성이 다르다
@@ -68,7 +75,7 @@ export default function RootLayout({
       </head>
       <body className={pretendard.variable}>
         <GtmNoScript />
-        <AppProviders enableMocking={enableMocking}>
+        <AppProviders enableMocking={enableMocking} isLoggedIn={isLoggedIn}>
           <EmotionRegistry>
             <LayoutClient>{children}</LayoutClient>
           </EmotionRegistry>

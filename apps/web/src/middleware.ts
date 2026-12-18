@@ -20,7 +20,8 @@ export function middleware(request: NextRequest) {
   // refresh가 살아있으면 다음 API 호출(SSR/클라)에서 백엔드가 토큰을 자동 재발급(Set-Cookie)한다.
   // 따라서 access 부재만으로 로그인시키지 않고, access·refresh가 모두 없을 때만 미인증으로 본다.
   if (!accessToken && !refreshToken) {
-    if (isLoginPage) {
+    // 메인은 로그인 없이 둘러볼 수 있다. 로그인이 필요한 동작을 누를 때 로그인 화면으로 보낸다.
+    if (isLoginPage || pathname === ROUTES.HOME) {
       return NextResponse.next();
     }
     return NextResponse.redirect(new URL(ROUTES.LOGIN, request.url));
@@ -79,7 +80,8 @@ export const config = {
      * - _next/image (이미지 최적화)
      * - favicon.ico (파비콘)
      * - public 이미지 (이미지 최적화가 쿠키 없이 내부 요청하므로 리다이렉트되면 깨짐)
+     * - geo (지도 행정구역 경계 데이터. 비로그인 둘러보기에서도 지도를 그려야 함)
      */
-    '/((?!_next/static|_next/image|favicon.ico|mockServiceWorker.js|.*\\.(?:png|jpg|jpeg|gif|svg|webp|ico)$).*)',
+    '/((?!_next/static|_next/image|favicon.ico|mockServiceWorker.js|geo/|.*\\.(?:png|jpg|jpeg|gif|svg|webp|ico)$).*)',
   ],
 };
