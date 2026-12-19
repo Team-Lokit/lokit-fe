@@ -9,7 +9,7 @@ interface AuthContextValue {
   isLoggedIn: boolean;
 }
 
-const AuthContext = createContext<AuthContextValue>({ isLoggedIn: true });
+const AuthContext = createContext<AuthContextValue | null>(null);
 
 type AuthProviderProps = PropsWithChildren<{ isLoggedIn: boolean }>;
 
@@ -21,7 +21,13 @@ export const AuthProvider = ({ isLoggedIn, children }: AuthProviderProps) => (
   <AuthContext.Provider value={{ isLoggedIn }}>{children}</AuthContext.Provider>
 );
 
-export const useAuth = () => useContext(AuthContext);
+export const useAuth = () => {
+  const context = useContext(AuthContext);
+  if (!context) {
+    throw new Error('useAuth는 AuthProvider 안에서 사용해야 합니다.');
+  }
+  return context;
+};
 
 /**
  * 로그인이 필요한 동작을 감싼다. 비로그인이면 동작 대신 로그인 화면으로 보낸다.
