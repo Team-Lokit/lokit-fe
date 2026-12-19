@@ -22,7 +22,14 @@ import { useInitAnalytics } from '@/hooks/analytics/useInitAnalytics';
 import { useForegroundPushToast } from '@/hooks/useForegroundPushToast';
 import { usePushClickNavigation } from '@/hooks/usePushClickNavigation';
 
-/** orval이 만든 백엔드 API 쿼리 key는 `/photos/1`처럼 경로로 시작한다 */
+/**
+ * 백엔드 API 쿼리인지 쿼리 key의 첫 값으로 판단한다. 비로그인이면 이 쿼리들은 호출하지 않는다.
+ *
+ * 쿼리 key 이름 규칙
+ * - 백엔드 API 쿼리 key는 `/photos/1`처럼 API 경로(`/`)로 시작한다. orval이 만드는 key가 이 형태다.
+ *   (orval 설정에서 queryKey 생성 방식을 바꾸면 이 판단도 함께 바꿔야 한다)
+ * - 직접 만드는 쿼리 key는 `/`로 시작하지 않게 짓는다. `/`로 시작하면 비로그인 시 호출되지 않는다.
+ */
 const isBackendApiQuery = (queryKey: readonly unknown[]) =>
   typeof queryKey[0] === 'string' && queryKey[0].startsWith('/');
 
