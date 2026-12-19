@@ -2,7 +2,7 @@
 
 import { createContext, PropsWithChildren, useCallback, useContext } from 'react';
 import { useRouter } from 'next/navigation';
-import { ROUTES } from '@/constants/routes';
+import { LOGIN_FROM_APP_PATH } from '@/app/login/constants';
 
 interface AuthContextValue {
   /** 토큰 쿠키가 있는지 (서버 layout에서 판단해 내려준다) */
@@ -42,7 +42,7 @@ export const useRequireLogin = () => {
         action();
         return;
       }
-      router.push(ROUTES.LOGIN);
+      router.push(LOGIN_FROM_APP_PATH);
     },
     [isLoggedIn, router],
   );

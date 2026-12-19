@@ -497,7 +497,7 @@ export default function MapRoute() {
         onSelectAlbum={handleSelectAlbum}
         onRenameAlbum={handleRenameAlbum}
         onDeleteAlbum={handleDeleteAlbum}
-        onMyPage={() => router.push(isLoggedIn ? ROUTES.MYPAGE : ROUTES.LOGIN)}
+        onMyPage={() => requireLogin(() => router.push(ROUTES.MYPAGE))}
       />
 
       <AlbumAddModalContainer
