@@ -260,41 +260,6 @@ export const ActionButtons = styled.div`
   gap: 12px;
 `;
 
-export const MapPreviewButton = styled.button`
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 12px 16px;
-  background: ${({ theme }) => theme.colors.blueWhiteOpacity.bg5};
-  border: 1px solid ${({ theme }) => theme.colors.blueWhiteOpacity.border10};
-  border-radius: 999px;
-  cursor: pointer;
-
-  &:active:not(:disabled) {
-    background: ${({ theme }) => theme.colors.grayScale[800]};
-  }
-
-  &:disabled {
-    cursor: not-allowed;
-  }
-`;
-
-export const MapIcon = styled.div`
-  width: 16px;
-  height: 17px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: ${({ theme }) => theme.colors.grayScale[400]};
-`;
-
-export const MapPreviewText = styled.span`
-  ${({ theme }) => theme.typography.body15Medium};
-  color: ${({ theme }) => theme.colors.grayScale[200]};
-`;
-
 export const UploadButton = styled.button`
   display: flex;
   justify-content: center;

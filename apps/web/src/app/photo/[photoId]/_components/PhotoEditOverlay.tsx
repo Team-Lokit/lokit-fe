@@ -1,7 +1,7 @@
 'use client';
 
-import { useGetPhotoDetail } from '@repo/api-client';
-import { AnimatePresence, motion } from 'framer-motion';
+import { useGetPhotoDetail, useGetSelectableAlbums } from '@repo/api-client';
+import { AnimatePresence, motion, useIsPresent } from 'framer-motion';
 import { useEffect, useRef, useState } from 'react';
 import { STATE_SOURCE } from '../../_constants/stateSource';
 import { TOOLTIP_TEXT } from '../../_constants/tooltipText';
@@ -38,27 +38,53 @@ export default function PhotoEditOverlay({
   onSave,
   isSaving = false,
 }: PhotoEditOverlayProps) {
-  const { initPhotoEditState, isEditStateInitialized } = usePhotoContext();
+  const { initPhotoEditState, editStatePhotoId } = usePhotoContext();
   const { data: photoDetail, isLoading } = useGetPhotoDetail(photoId);
+  // 닫히는 애니메이션 중인지
+  const isPresent = useIsPresent();
 
-  // photoDetail이 로드되면 photoEditState 초기화 (최초 1회만)
-  // 지도뷰 미리보기에서 복귀 시에는 이미 초기화되어 있으므로 스킵
+  // 상세 응답에 albumId가 없어 앨범명으로 찾는다 (커플 내 앨범명은 중복 불가)
+  // 기본 앨범은 선택 목록에 없으므로 null → 저장 시 기본 앨범 유지
+  const { data: selectableAlbums, isPending: isSelectableAlbumsPending } =
+    useGetSelectableAlbums();
+  const originalAlbum =
+    selectableAlbums?.albums?.find((album) => album.title === photoDetail?.albumName) ??
+    null;
+
+  // 수정 입력값이 다른 사진 것이면 이 사진 정보로 새로 채운다
+  // (같은 사진이면 상세 정보를 다시 받아와도 입력 중이던 값 유지)
   useEffect(() => {
-    if (photoDetail && !isEditStateInitialized) {
-      initPhotoEditState({
-        memo: photoDetail.description || '',
-        selectedAlbum: null, // API에서 albumId를 제공하지 않아서 초기 선택 불가
-        selectedLocation:
-          photoDetail.latitude != null && photoDetail.longitude != null
-            ? {
-                latitude: photoDetail.latitude,
-                longitude: photoDetail.longitude,
-                address: photoDetail.address,
-              }
-            : null,
-      });
+    if (!isPresent) return;
+    if (isSelectableAlbumsPending) return;
+    if (photoDetail && editStatePhotoId !== photoId) {
+      initPhotoEditState(
+        {
+          memo: photoDetail.description || '',
+          selectedAlbum:
+            originalAlbum?.id && originalAlbum.title
+              ? { id: originalAlbum.id, title: originalAlbum.title }
+              : null,
+          selectedLocation:
+            photoDetail.latitude != null && photoDetail.longitude != null
+              ? {
+                  latitude: photoDetail.latitude,
+                  longitude: photoDetail.longitude,
+                  address: photoDetail.address,
+                }
+              : null,
+        },
+        photoId,
+      );
     }
-  }, [photoDetail, isEditStateInitialized, initPhotoEditState]);
+  }, [
+    isPresent,
+    isSelectableAlbumsPending,
+    photoDetail,
+    photoId,
+    editStatePhotoId,
+    originalAlbum,
+    initPhotoEditState,
+  ]);
 
   const {
     memo,
@@ -86,19 +112,7 @@ export default function PhotoEditOverlay({
   } = useAlbumModal({ stateSource: STATE_SOURCE.EDIT });
 
   const shouldShowLocationUpdatedToastRef = useRef(false); // 사용자가 위치 선택 모달에서 수정한 건지 확인
-  const [isAlbumCleared, setIsAlbumCleared] = useState(false);
   const [isTooltipVisible, setIsTooltipVisible] = useState(true);
-
-  // 앨범 선택 시 cleared 상태 해제 (렌더 중 상태 조정 패턴)
-  const [prevSelectedAlbum, setPrevSelectedAlbum] = useState(selectedAlbum);
-  if (prevSelectedAlbum !== selectedAlbum) {
-    setPrevSelectedAlbum(selectedAlbum);
-    if (selectedAlbum) setIsAlbumCleared(false);
-  }
-
-  const albumDisplayName = isAlbumCleared
-    ? null
-    : selectedAlbum?.title || photoDetail?.albumName;
 
   const {
     selectedLocation,
@@ -126,7 +140,7 @@ export default function PhotoEditOverlay({
     onSave({
       photoId,
       memo: memo || undefined,
-      albumId: isAlbumCleared ? null : selectedAlbum?.id,
+      albumId: selectedAlbum?.id,
       location: { latitude, longitude },
     });
   };
@@ -163,7 +177,7 @@ export default function PhotoEditOverlay({
     : photoDetail.address;
 
   const isMemoModified = memo !== (photoDetail.description || '');
-  const isAlbumModified = selectedAlbum !== null || isAlbumCleared;
+  const isAlbumModified = (selectedAlbum?.id ?? null) !== (originalAlbum?.id ?? null);
   const isLocationModified =
     selectedLocation !== null &&
     (selectedLocation.latitude !== photoDetail.latitude ||
@@ -283,6 +297,7 @@ export default function PhotoEditOverlay({
         <S.BottomContainer>
           <S.SaveButton
             type="button"
+            aria-label="저장"
             onClick={handleSave}
             disabled={isSaving || !selectedLocation}
           >
