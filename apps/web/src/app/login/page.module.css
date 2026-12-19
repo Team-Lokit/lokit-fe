@@ -11,6 +11,7 @@
 .content {
   display: flex;
   flex-direction: column;
+  /* TODO: 디자인 확인 후 수정. 헤더 없는 로그인 프레임은 28px, 뒤로가기 헤더 있는 로그인 프레임은 20px */
   gap: 28px;
   padding-top: 40px;
 }
