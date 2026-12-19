@@ -267,12 +267,12 @@ export default function PhotoViewPage() {
               {!isPendingMode && resolvedDetail?.isEditable && (
                 <PhotoHeader.Menu>
                   <Menu>
-                    <Menu.Item onClick={() => openEditOverlay(displayPhotoId)}>
+                    <PhotoHeader.Item onClick={() => openEditOverlay(displayPhotoId)}>
                       기록 수정하기
-                    </Menu.Item>
-                    <Menu.Item variant="danger" onClick={openDeleteModal}>
+                    </PhotoHeader.Item>
+                    <PhotoHeader.Item variant="danger" onClick={openDeleteModal}>
                       사진 삭제
-                    </Menu.Item>
+                    </PhotoHeader.Item>
                   </Menu>
                 </PhotoHeader.Menu>
               )}
