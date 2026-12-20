@@ -1,6 +1,10 @@
 import { MAP_REGION_CONFIG } from '@/constants/map';
 import type { RegionLevel } from '@/types/map.type';
-import type { RegionFeatureCollection } from '../regionPhotoLayer/regionBoundary.calc';
+import {
+  isPointInRegion,
+  type ProjectedRegion,
+  type RegionFeatureCollection,
+} from '../regionPhotoLayer/regionBoundary.calc';
 
 type BBox = [number, number, number, number];
 
@@ -86,3 +90,80 @@ export const getVisibleSidoCodes = (
     .filter(([, bbox]) => intersects(bbox, viewBBox))
     .map(([code]) => code)
     .sort();
+
+/**
+ * 구역의 상위 구역 코드 (포커싱 구역 판단용)
+ * - 시·군·구 → 시·도 (코드 앞 2자리)
+ * - 읍·면·동 → 시·군·구 (코드 앞 5자리)
+ *   구가 있는 시(수원시 등)의 읍·면·동은 앞 5자리가 구 코드(41111)라 경계 데이터에 없으므로,
+ *   끝자리를 0 으로 바꾼 시 코드(41110)를 쓴다.
+ * @param sggCodes 경계 데이터에 있는 시·군·구 코드
+ * @returns 시·도는 상위 구역이 없으므로 null
+ */
+export const getParentRegionCode = (
+  level: RegionLevel,
+  code: string,
+  sggCodes: ReadonlySet<string>,
+): string | null => {
+  if (level === 'sgg') return code.slice(0, 2);
+  if (level === 'emd') {
+    const sggCode = code.slice(0, 5);
+    return sggCodes.has(sggCode) ? sggCode : `${code.slice(0, 4)}0`;
+  }
+  return null;
+};
+
+/** 화면(width × height)을 cols × rows 칸으로 나눈 각 칸의 가운데 점 [x, y] */
+export const getGridSamplePoints = (
+  width: number,
+  height: number,
+  cols: number,
+  rows: number,
+): [number, number][] =>
+  Array.from({ length: rows }, (_, row) =>
+    Array.from({ length: cols }, (_, col): [number, number] => [
+      ((col + 0.5) * width) / cols,
+      ((row + 0.5) * height) / rows,
+    ]),
+  ).flat();
+
+/**
+ * 화면에서 가장 넓게 보이는 상위 구역 코드
+ * 화면에 고르게 찍은 점이 어느 구역에 떨어지는지 세어, 점이 가장 많은 상위 구역을 고른다.
+ * @param points 화면 샘플 점의 경위도 [경도, 위도]
+ * @returns 구역에 떨어진 점이 없으면 (바다만 보이면) null
+ */
+export const findFocusedParentCode = (
+  points: readonly [number, number][],
+  regions: Iterable<ProjectedRegion>,
+  getParent: (code: string) => string | null,
+): string | null => {
+  const regionList = [...regions];
+  const counts = new Map<string, number>();
+  let focused: string | null = null;
+  let maxCount = 0;
+
+  points.forEach(([lng, lat]) => {
+    const region = regionList.find((candidate) => isPointInRegion(candidate, lng, lat));
+    const parent = region && getParent(region.code);
+    if (!parent) return;
+    const count = (counts.get(parent) ?? 0) + 1;
+    counts.set(parent, count);
+    if (count > maxCount) {
+      maxCount = count;
+      focused = parent;
+    }
+  });
+
+  return focused;
+};
+
+/** 상위 구역이 포커싱된 구역인 구역 코드 */
+export const getFocusedRegionCodes = (
+  collection: RegionFeatureCollection,
+  focusedParentCode: string,
+  getParent: (code: string) => string | null,
+): string[] =>
+  collection.features
+    .map(({ properties }) => properties.code)
+    .filter((code) => getParent(code) === focusedParentCode);
