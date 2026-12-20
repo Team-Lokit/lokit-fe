@@ -3,6 +3,9 @@ import { Platform } from 'react-native';
 export const bridge = {
   isIOS: Platform.OS === 'ios',
   isAndroid: Platform.OS === 'android',
+  // 카카오 SDK 가 이동시키는 카카오톡 앱 링크(intent:, talk-apps 유니버설 링크)를 열 수 있는 앱인지.
+  // 이 값이 없는 예전 앱에서는 웹이 SDK 로그인 대신 기존 카카오 로그인 웹페이지로 이동한다.
+  supportsKakaoTalkLogin: true,
 } as const;
 
 export type Bridge = typeof bridge;

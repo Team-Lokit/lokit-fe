@@ -3,6 +3,8 @@ import type { BridgeResponse } from '@repo/webview-bridge';
 interface WebViewBridge {
   isIOS: boolean;
   isAndroid: boolean;
+  /** 카카오톡 앱 로그인 링크를 열 수 있는 앱 버전이면 true (예전 앱에는 없음) */
+  supportsKakaoTalkLogin?: boolean;
   safeAreaInsets?: { top: number; bottom: number; left: number; right: number };
 }
 
