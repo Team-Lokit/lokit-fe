@@ -17,7 +17,7 @@ export interface PhotoRect {
   height: number;
 }
 
-/** 사진 정보 기입 화면의 상태 (지도뷰 미리보기 이동 시에도 유지) */
+/** 사진 정보 기입 화면의 상태 */
 export interface PhotoNoteState {
   memo: string;
   selectedAlbum: { id: number; title: string } | null;
@@ -63,14 +63,14 @@ interface PhotoContextValue {
   photoEditState: PhotoNoteState;
   /** 사진 수정 상태 업데이트 */
   updatePhotoEditState: (state: Partial<PhotoNoteState>) => void;
-  /** 사진 수정 상태 초기화 */
-  initPhotoEditState: (state: Partial<PhotoNoteState>) => void;
-  /** 수정 중인 사진 ID (지도뷰 미리보기 이동 시에도 유지) */
+  /** 사진 수정 상태 초기화 (photoId 없으면 비움) */
+  initPhotoEditState: (state: Partial<PhotoNoteState>, photoId?: number) => void;
+  /** 수정 중인 사진 ID */
   editingPhotoId: number | null;
   /** 수정 중인 사진 ID 설정 */
   setEditingPhotoId: (photoId: number | null) => void;
-  /** 사진 수정 상태 초기화 완료 여부 */
-  isEditStateInitialized: boolean;
+  /** 수정 상태를 채운 사진 ID */
+  editStatePhotoId: number | null;
 }
 
 const PhotoContext = createContext<PhotoContextValue | null>(null);
@@ -91,7 +91,7 @@ export function PhotoProvider({ children }: { children: ReactNode }) {
   const [photoEditState, setPhotoEditState] =
     useState<PhotoNoteState>(initialPhotoNoteState);
   const [editingPhotoId, setEditingPhotoId] = useState<number | null>(null);
-  const [isEditStateInitialized, setIsEditStateInitialized] = useState(false);
+  const [editStatePhotoId, setEditStatePhotoId] = useState<number | null>(null);
 
   const addPhotos = useCallback((newPhotos: SelectedPhoto[]) => {
     setPhotos((prev) => [...prev, ...newPhotos]);
@@ -118,15 +118,13 @@ export function PhotoProvider({ children }: { children: ReactNode }) {
     setPhotoEditState((prev) => ({ ...prev, ...state }));
   }, []);
 
-  const initPhotoEditState = useCallback((state: Partial<PhotoNoteState>) => {
-    setPhotoEditState({ ...initialPhotoNoteState, ...state });
-    // 실제 데이터가 있으면 초기화 완료로 표시, 빈 객체면 리셋
-    const hasData =
-      (state.memo !== undefined && state.memo !== '') ||
-      state.selectedAlbum !== undefined ||
-      state.selectedLocation !== undefined;
-    setIsEditStateInitialized(hasData);
-  }, []);
+  const initPhotoEditState = useCallback(
+    (state: Partial<PhotoNoteState>, photoId?: number) => {
+      setPhotoEditState({ ...initialPhotoNoteState, ...state });
+      setEditStatePhotoId(photoId ?? null);
+    },
+    [],
+  );
 
   const value = useMemo(
     () => ({
@@ -146,7 +144,7 @@ export function PhotoProvider({ children }: { children: ReactNode }) {
       initPhotoEditState,
       editingPhotoId,
       setEditingPhotoId,
-      isEditStateInitialized,
+      editStatePhotoId,
     }),
     [
       photos,
@@ -161,7 +159,7 @@ export function PhotoProvider({ children }: { children: ReactNode }) {
       updatePhotoEditState,
       initPhotoEditState,
       editingPhotoId,
-      isEditStateInitialized,
+      editStatePhotoId,
     ],
   );
 

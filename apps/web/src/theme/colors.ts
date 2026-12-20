@@ -23,6 +23,8 @@ export const colors = {
 
     black1: 'linear-gradient(180deg, rgba(0, 0, 0, 0.20) 30%, rgba(0, 0, 0, 0.00) 100%)',
     black2: 'linear-gradient(180deg, rgba(0, 0, 0, 0.00) 0%, rgba(0, 0, 0, 0.20) 70%)',
+    /** 헤더 배경: 위는 불투명 검정, 아래로 갈수록 투명 */
+    header: 'linear-gradient(180deg, #000000 0%, rgba(0, 0, 0, 0.00) 100%)',
   },
 
   grayScale: {

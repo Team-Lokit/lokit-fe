@@ -3,13 +3,32 @@ import HeartSmallIcon from '@/assets/images/heartSmall.svg';
 import DefaultProfileIcon from '@/assets/images/defaultProfile.svg';
 
 interface SidebarMyProps {
+  /** 비로그인이면 기본 프로필과 '로그인을 해주세요'를 보여준다 */
+  isLoggedIn?: boolean;
   nickname: string;
   dDay: number;
   profileImageUrl?: string;
   onClick: () => void;
 }
 
-const SidebarMy = ({ nickname, dDay, profileImageUrl, onClick }: SidebarMyProps) => {
+const SidebarMy = ({
+  isLoggedIn = true,
+  nickname,
+  dDay,
+  profileImageUrl,
+  onClick,
+}: SidebarMyProps) => {
+  if (!isLoggedIn) {
+    return (
+      <Container onClick={onClick}>
+        <ProfileCircle>
+          <DefaultProfileIcon />
+        </ProfileCircle>
+        <Nickname>로그인을 해주세요</Nickname>
+      </Container>
+    );
+  }
+
   return (
     <Container onClick={onClick}>
       <ProfileCircle>

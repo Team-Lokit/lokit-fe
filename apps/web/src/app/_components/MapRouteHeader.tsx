@@ -15,6 +15,8 @@ interface MapRouteHeaderProps {
   onRenameAlbum?: () => void;
   onDeleteAlbum?: () => void;
   onClickAlarm?: () => void;
+  /** 헤더 그라데이션 표시 여부 (캘린더뷰는 배경이 검정이라 그라데이션 없음) */
+  showGradient?: boolean;
 }
 
 export const MapRouteHeader = ({
@@ -24,6 +26,7 @@ export const MapRouteHeader = ({
   onRenameAlbum,
   onDeleteAlbum,
   onClickAlarm,
+  showGradient = true,
 }: MapRouteHeaderProps) => {
   const isAlbumDetail = viewContext.type === VIEW_CONTEXT_TYPE.ALBUM_DETAIL;
   const title = selectedAlbumTitle ?? DEFAULT_ALBUM_TITLE;
@@ -32,6 +35,7 @@ export const MapRouteHeader = ({
   return (
     <ExploreHeader
       title={title}
+      background={showGradient ? 'default' : 'transparent'}
       onClickMenu={onOpenSidebar}
       onClickAlarm={onClickAlarm}
       hasUnreadNotification={unreadData?.hasUnread}

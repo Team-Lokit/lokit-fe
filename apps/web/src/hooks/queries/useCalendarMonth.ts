@@ -1,6 +1,7 @@
 import { getGetMonthQueryKey, useGetMonth } from '@repo/api-client';
 import { useMemo } from 'react';
 import { mapCalendarDays, toYearMonthKey, type YearMonth } from '@/utils/calendar';
+import { useAuth } from '@/stores/auth/AuthContext';
 
 interface UseCalendarMonthParams {
   yearMonth: YearMonth;
@@ -22,6 +23,8 @@ export const useCalendarMonth = ({
   albumId,
   enabled = true,
 }: UseCalendarMonthParams) => {
+  // enabled를 직접 넘기면 비로그인 기본값(API 쿼리 끔)보다 우선하므로 여기서도 로그인 여부를 함께 본다
+  const { isLoggedIn } = useAuth();
   const params = {
     yearMonth: toYearMonthKey(yearMonth),
     ...(albumId ? { albumId } : {}),
@@ -30,7 +33,7 @@ export const useCalendarMonth = ({
   const response = useGetMonth(params, {
     query: {
       queryKey: getGetMonthQueryKey(params),
-      enabled,
+      enabled: enabled && isLoggedIn,
       // 파트너가 올린 사진도 바로 보이도록 달이 바뀔 때마다 재요청한다.
       // 캐시된 달은 이전 데이터를 먼저 보여주고 백그라운드에서 갱신한다.
       staleTime: 0,

@@ -36,12 +36,13 @@ export function AlbumAddModalContainer({
     onCreated: handleCreated,
   });
 
-  // 모달 노출 시 1회 발송
+  // 모달 노출 시 1회 발송 + 직전 입력값(취소 포함) 초기화
   useEffect(() => {
     if (!isOpen) return;
     track('modal_view_album_create', {});
     successFlagRef.current = false;
-  }, [isOpen]);
+    setAlbumName('');
+  }, [isOpen, setAlbumName]);
 
   const handleClose = useCallback(() => {
     if (!successFlagRef.current) {

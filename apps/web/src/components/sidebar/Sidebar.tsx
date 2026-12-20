@@ -13,6 +13,8 @@ interface SidebarProps {
   isOpen: boolean;
   onClose: () => void;
   albums: AlbumThumbnails[];
+  /** 비로그인이면 하단에 '로그인을 해주세요'를 보여준다 */
+  isLoggedIn?: boolean;
   nickname: string;
   dDay: number;
   profileImageUrl?: string;
@@ -29,6 +31,7 @@ const Sidebar = ({
   isOpen,
   onClose,
   albums,
+  isLoggedIn = true,
   nickname,
   dDay,
   profileImageUrl,
@@ -99,6 +102,7 @@ const Sidebar = ({
         </S.Content>
         <S.Footer>
           <SidebarMy
+            isLoggedIn={isLoggedIn}
             nickname={nickname}
             dDay={dDay}
             profileImageUrl={profileImageUrl}

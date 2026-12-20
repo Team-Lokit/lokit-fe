@@ -56,6 +56,14 @@ export const setErrorCaptureProvider = (provider: ErrorCaptureProvider | null) =
   errorCaptureProvider = provider;
 };
 
+// 비로그인 둘러보기 중에는 401이 와도 로그인 화면으로 보내지 않는다.
+// 로그인한 적 없는 유저가 메인을 보다가 튕기지 않도록, 앱이 로그인 여부에 맞춰 끈다.
+let shouldRedirectOnUnauthorized = true;
+
+export const setRedirectOnUnauthorized = (enabled: boolean) => {
+  shouldRedirectOnUnauthorized = enabled;
+};
+
 const DEFAULT_HEADERS = {
   'Content-Type': 'application/json',
 };
@@ -224,7 +232,11 @@ export async function customFetcher<TResponse>(
   if (!response.ok) {
     // 백엔드는 모든 요청에서 쿠키를 보고 refresh가 살아있으면 토큰을 자동 재발급한다.
     // 따라서 클라이언트가 401을 받았다면 refresh까지 만료된 것이므로 로그인으로 보낸다.
-    if (response.status === 401 && typeof window !== 'undefined') {
+    if (
+      response.status === 401 &&
+      typeof window !== 'undefined' &&
+      shouldRedirectOnUnauthorized
+    ) {
       redirectToLogin(baseUrl);
     }
 

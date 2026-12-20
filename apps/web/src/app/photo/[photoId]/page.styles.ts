@@ -117,12 +117,6 @@ export const SliderWrapper = styled.div`
   background: ${({ theme }) => theme.colors.blackOpacity[100]};
 `;
 
-export const MapPreviewButtonWrapper = styled.div`
-  margin-top: 16px;
-  display: flex;
-  justify-content: center;
-`;
-
 export const ThumbnailSlider = styled.div`
   display: flex;
   align-items: center;

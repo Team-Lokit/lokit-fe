@@ -16,8 +16,7 @@ import PhotoGridItem from '@/components/photoGridItem/PhotoGridItem';
 import CalendarView from './CalendarView';
 import HomeEmptyState from '@/components/common/homeEmptyState/HomeEmptyState';
 import AddIcon from '@/assets/images/add.svg';
-import MenuButton from '@/components/buttons/menuButton/MenuButton';
-import TextButton from '@/components/buttons/textButton/TextButton';
+import CircleButton from '@/components/buttons/circleButton/CircleButton';
 import { MapRegion } from '@/types/map.type';
 import { ROUTES } from '@/constants/routes';
 import { VIEW_CONTEXT_TYPE } from '@/constants/viewContext';
@@ -25,6 +24,8 @@ import { track } from '@/lib/analytics';
 import { useTrackPage } from '@/hooks/analytics/useTrackPage';
 import * as S from '../page.styles';
 import { DEFAULT_LOCATION } from '../constants';
+import { DEFAULT_ALBUM_TITLE } from '@/constants';
+import { useAuth, useRequireLogin } from '@/stores/auth/AuthContext';
 import { useMapRouteViewState } from '../_hooks/useMapRouteViewState';
 import { useMapRouteViewContext } from '../_hooks/useMapRouteViewContext';
 import { useMapRouteData } from '../_hooks/useMapRouteData';
@@ -55,6 +56,9 @@ import { usePrefetchSidoBoundary } from '@/components/map/regionPhotoLayer/useRe
 const subscribeNoop = () => () => {};
 const getServerLastViewType = () => undefined;
 
+/** 비로그인 사이드바에는 빈 '전체사진'만 보여준다 (Figma 둘러보기 화면) */
+const GUEST_ALBUMS = [{ id: 0, title: DEFAULT_ALBUM_TITLE, photoCount: 0 }];
+
 export default function MapRoute() {
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -76,6 +80,9 @@ export default function MapRoute() {
     : lastViewType === undefined
       ? null
       : (lastViewType ?? VIEW_TYPE.MAP);
+
+  const { isLoggedIn } = useAuth();
+  const requireLogin = useRequireLogin();
 
   // 사용자 프로필 데이터
   const { data: myPageData, isPending: isMyPagePending } = useGetMyPage();
@@ -249,8 +256,9 @@ export default function MapRoute() {
   const hasPhoto = (albumDetail?.photoCount ?? 0) > 0 || displayPhotos.length > 0;
   // 홈에서는 기본 앨범 ID(마이페이지 응답)를 받기 전까지 앨범 사진 조회가 비활성 상태라
   // isAlbumDetailLoading이 false로 나오므로, 그동안도 로딩으로 취급해 빈 화면 노출을 막음
+  // 비로그인이면 마이페이지를 조회하지 않아 계속 pending이므로 로딩에서 제외한다
   const isGridLoading =
-    isAlbumDetailLoading || (selectedAlbumId === null && isMyPagePending);
+    isAlbumDetailLoading || (isLoggedIn && selectedAlbumId === null && isMyPagePending);
 
   const selectedAlbumTitle = albumDetail?.title;
 
@@ -290,12 +298,28 @@ export default function MapRoute() {
     setIsSidebarOpen(true);
   };
 
-  const handleSidebarNewAlbum = () => {
-    track('click_sidebar_new_album', {});
-    setIsAddModalOpen(true);
-  };
+  const handleSidebarNewAlbum = () =>
+    requireLogin(() => {
+      track('click_sidebar_new_album', {});
+      setIsAddModalOpen(true);
+    });
+
+  const handleAddPhoto = () =>
+    requireLogin(() => {
+      track('screen_view_photo_picker', { source: 'home' });
+      if (checkIsInWebView()) {
+        setIsPhotoSourceSheetOpen(true);
+      } else {
+        selectPhotosFromLibrary();
+      }
+    });
 
   const handleSelectAlbum = (albumId: number, position: number) => {
+    // 비로그인은 앨범이 없고 '전체사진'만 보여주므로, 이미 보고 있는 화면이라 사이드바만 닫는다
+    if (!isLoggedIn) {
+      setIsSidebarOpen(false);
+      return;
+    }
     const album = mergedAlbumList.find((a) => a.id === albumId);
     track('click_sidebar_album', {
       album_id: String(albumId),
@@ -343,7 +367,8 @@ export default function MapRoute() {
           onDeleteAlbum={
             isCustomAlbumSelected ? () => handleDeleteAlbum(selectedAlbumId) : undefined
           }
-          onClickAlarm={() => router.push(ROUTES.NOTIFICATIONS)}
+          onClickAlarm={() => requireLogin(() => router.push(ROUTES.NOTIFICATIONS))}
+          showGradient={activeView !== VIEW_TYPE.CALENDAR}
         />
       </S.HeaderContainer>
 
@@ -418,8 +443,8 @@ export default function MapRoute() {
           ) : (
             <S.EmptyState>
               <HomeEmptyState
-                onAddPhoto={() => selectPhotosFromLibrary()}
-                onAddAlbum={() => setIsAddModalOpen(true)}
+                onAddPhoto={() => requireLogin(() => selectPhotosFromLibrary())}
+                onAddAlbum={() => requireLogin(() => setIsAddModalOpen(true))}
               />
             </S.EmptyState>
           )}
@@ -427,35 +452,9 @@ export default function MapRoute() {
       )}
 
       <S.ActionColumn>
-        <MenuButton
-          triggerIcon={(isOpen) => (
-            <AddIcon
-              style={{
-                transform: isOpen ? 'rotate(45deg)' : 'rotate(0deg)',
-                transition: 'transform 0.2s ease',
-              }}
-            />
-          )}
-          placement="top"
-        >
-          <TextButton
-            text="사진 추가"
-            onClick={() => {
-              track('screen_view_photo_picker', { source: 'home' });
-              if (checkIsInWebView()) {
-                setIsPhotoSourceSheetOpen(true);
-              } else {
-                selectPhotosFromLibrary();
-              }
-            }}
-            textAlign="left"
-          />
-          <TextButton
-            text="앨범 추가"
-            onClick={() => setIsAddModalOpen(true)}
-            textAlign="left"
-          />
-        </MenuButton>
+        <CircleButton aria-label="사진 추가" onClick={handleAddPhoto}>
+          <AddIcon />
+        </CircleButton>
       </S.ActionColumn>
 
       {activeView && activeView !== VIEW_TYPE.CALENDAR && (
@@ -487,7 +486,8 @@ export default function MapRoute() {
       <Sidebar
         isOpen={isSidebarOpen}
         onClose={() => setIsSidebarOpen(false)}
-        albums={mergedAlbumList}
+        albums={isLoggedIn ? mergedAlbumList : GUEST_ALBUMS}
+        isLoggedIn={isLoggedIn}
         nickname={myPageData?.myName ?? ''}
         dDay={myPageData?.coupledDay ?? 0}
         profileImageUrl={myPageData?.myProfileImageUrl ?? profileImageUrl}
@@ -497,7 +497,7 @@ export default function MapRoute() {
         onSelectAlbum={handleSelectAlbum}
         onRenameAlbum={handleRenameAlbum}
         onDeleteAlbum={handleDeleteAlbum}
-        onMyPage={() => router.push(ROUTES.MYPAGE)}
+        onMyPage={() => requireLogin(() => router.push(ROUTES.MYPAGE))}
       />
 
       <AlbumAddModalContainer

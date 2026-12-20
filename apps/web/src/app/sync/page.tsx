@@ -8,6 +8,7 @@ import { COUPLE_STATUS_COOKIE } from '@/constants/cookie';
 import { COUPLE_STATUS } from '@/constants/coupleStatus';
 import { track, identify } from '@/lib/analytics';
 import type { LoginMethod } from '@/lib/analytics/events';
+import { useToast } from '@/components/toast';
 
 const LOGIN_PENDING_KEY = 'lokit:loginPending';
 
@@ -36,6 +37,7 @@ function consumeLoginPending(): LoginMethod | null {
 function SyncContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { showToast } = useToast();
 
   useEffect(() => {
     const sync = async () => {
@@ -63,6 +65,9 @@ function SyncContent() {
           is_new_user: isNewUser,
           login_method: loginMethod,
         });
+
+        // 토스트는 앱 최상단에서 관리돼 홈으로 이동한 뒤에도 그대로 보인다
+        showToast('로그인에 성공했어요', undefined, 'success');
       }
 
       const redirect = searchParams.get('redirect') || ROUTES.HOME;
@@ -70,7 +75,7 @@ function SyncContent() {
     };
 
     void sync();
-  }, [router, searchParams]);
+  }, [router, searchParams, showToast]);
 
   return null;
 }

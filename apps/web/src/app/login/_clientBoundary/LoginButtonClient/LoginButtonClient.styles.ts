@@ -17,9 +17,9 @@ export const KakaoButton = styled.button`
   border: none;
   border-radius: 8px;
   background-color: #fee500;
-  color: #000000;
+  color: #17181a;
   height: 48px;
-  ${({ theme }) => theme.typography.body16Semibold}
+  ${({ theme }) => theme.typography.body15Semibold}
   cursor: pointer;
 
   svg {
@@ -39,7 +39,7 @@ export const AppleButton = styled.button`
   background-color: white;
   color: black;
   height: 48px;
-  ${({ theme }) => theme.typography.body16Semibold}
+  ${({ theme }) => theme.typography.body15Semibold}
   cursor: pointer;
 
   svg {
