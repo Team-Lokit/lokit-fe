@@ -14,6 +14,7 @@ import useDeepLinkHandling from './useDeepLinkHandling';
 import useKeyboardSafeArea from './useKeyboardSafeArea';
 import usePushNotificationHandling from './usePushNotificationHandling';
 import { isDevUrl } from '@repo/webview-bridge';
+import { parseAndroidIntentUrl, parseKakaoUniversalLink } from './kakaoAppLink';
 
 /** 개발 환경에서 디버깅 콘솔 추가 */
 const erudaScript = `
@@ -73,6 +74,23 @@ function AppContent() {
     hideSplash();
   };
 
+  const alertKakaoTalkRequired = () =>
+    Alert.alert('카카오톡 필요', '카카오톡이 설치되어 있지 않습니다.');
+
+  /** 앱을 열지 못하면 fallback 주소를 웹뷰에서 연다. (카카오톡 미설치 → 카카오계정 로그인) */
+  const openAppOrFallback = (open: Promise<unknown>, fallbackUrl: string | null) => {
+    open.catch(e => {
+      console.log('[onShouldStartLoadWithRequest] cannot open app', e);
+      if (!fallbackUrl) {
+        alertKakaoTalkRequired();
+        return;
+      }
+      webViewRef.current?.injectJavaScript(
+        `window.location.href = ${JSON.stringify(fallbackUrl)}; true;`,
+      );
+    });
+  };
+
   const onShouldStartLoadWithRequest = (request: {
     url: string;
     isTopFrame?: boolean;
@@ -82,15 +100,49 @@ function AppContent() {
     if (isTopFrame === false) {
       return true;
     }
+
+    // iOS 카카오톡 로그인: 웹뷰 안에서는 유니버설 링크가 앱을 열지 않으므로 카카오톡 주소를 직접 연다
+    const kakaoUniversalLink =
+      Platform.OS === 'ios' ? parseKakaoUniversalLink(url) : null;
+    if (kakaoUniversalLink) {
+      const { appUrl, webUrl } = kakaoUniversalLink;
+      openAppOrFallback(
+        Linking.canOpenURL(appUrl).then(supported =>
+          supported
+            ? Linking.openURL(appUrl)
+            : Promise.reject(new Error('KakaoTalk not installed')),
+        ),
+        webUrl,
+      );
+      return false;
+    }
+
     if (/^(https?|about|data|blob|javascript):/i.test(url)) {
       return true;
     }
+
+    // Android: 웹뷰는 intent 주소를 열지 못하므로 해석해서 직접 실행한다 (카카오톡 로그인·공유)
+    const intent = Platform.OS === 'android' ? parseAndroidIntentUrl(url) : null;
+    if (intent) {
+      const { action, appUrl, extras, fallbackUrl } = intent;
+      const open = appUrl
+        ? Linking.openURL(appUrl)
+        : action
+        ? Linking.sendIntent(
+            action,
+            Object.entries(extras).map(([key, value]) => ({ key, value })),
+          )
+        : Promise.reject(new Error(`Unsupported intent: ${url}`));
+      openAppOrFallback(open, fallbackUrl);
+      return false;
+    }
+
     Linking.canOpenURL(url)
       .then(supported => {
         if (supported) {
           return Linking.openURL(url);
         }
-        Alert.alert('카카오톡 필요', '카카오톡이 설치되어 있지 않습니다.');
+        alertKakaoTalkRequired();
       })
       .catch(e => console.log('[onShouldStartLoadWithRequest] cannot open', url, e));
     return false;
