@@ -157,6 +157,7 @@ _로킷 앱 화면_
 
 ## 다른 코스도 궁금하다면
 
+- [서울 크리스마스 밥집 추천 12곳 (광화문·명동·잠실 마켓 근처, 석촌호수 뷰 식당까지)](https://blog.naver.com/lokit_couple_map/224526448557)
 - [크리스마스 데이트 코스 추천 서울 5곳 (마켓 + 맛집·카페)](https://blog.naver.com/lokit_couple_map/224513887255)
 - [잠실 크리스마스마켓 2026 예약 방법 총정리](https://blog.naver.com/lokit_couple_map/224496762355)
 

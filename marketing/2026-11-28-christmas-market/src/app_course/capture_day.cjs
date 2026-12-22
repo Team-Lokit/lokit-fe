@@ -4,7 +4,7 @@
 //   2) node capture_day.cjs <view 이름> [단계]   → shots/<view>_0.png(사진 없음) ~ <view>_N.png
 //      view 는 day.json 의 views (같은 데이터를 줌·중심만 바꿔 찍는다)
 //
-// 연말 결산(2026-12-12-year-recap/src/app/capture.cjs)과 같은 방법: /map/me 응답만 바꿔 끼운다.
+// 계절 커플지도(2026-12-22-year-recap-seasons/src/app/capture.cjs)와 같은 방법: /map/me 응답만 바꿔 끼운다.
 // 줌 12~15 에서 앱은 emd_ 클러스터를 그 동 모양으로 잘린 사진으로 그린다.
 const fs = require('fs');
 const path = require('path');

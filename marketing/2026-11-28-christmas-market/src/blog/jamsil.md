@@ -189,6 +189,7 @@ _로킷 앱 화면 예시 · 지도 속 사진: Daderot, CC0, 위키미디어 �
 
 ## 다른 크리스마스 마켓도 궁금하다면
 
+- [서울 크리스마스 밥집 추천 12곳 (광화문·명동·잠실 마켓 근처, 석촌호수 뷰 식당까지)](https://blog.naver.com/lokit_couple_map/224526448557)
 - [크리스마스 데이트 코스 추천 서울 5곳](https://blog.naver.com/lokit_couple_map/224513887255)
 - [크리스마스 데이트 코스 서울 하루 동선 (뚝섬 노을부터 명동 밥집, 광화문 트리, 청계천 야경까지)](https://blog.naver.com/lokit_couple_map/224519382215)
 

@@ -1,0 +1,354 @@
+[
+  {
+    "name": "up00",
+    "stop": {
+      "emd": "11170520",
+      "name": "용산2가동",
+      "photo": "s1-namsan-blossom.jpg",
+      "lat": 37.54217,
+      "lng": 126.98375
+    },
+    "count": 1
+  },
+  {
+    "name": "st01",
+    "stop": {
+      "emd": "11110540",
+      "name": "삼청동",
+      "photo": "s2-samcheong-latte.jpg",
+      "lat": 37.59031,
+      "lng": 126.98202
+    },
+    "count": 7
+  },
+  {
+    "name": "st02",
+    "stop": {
+      "emd": "11170630",
+      "name": "이촌1동",
+      "photo": "s3-hangang-picnic.jpg",
+      "lat": 37.51572,
+      "lng": 126.97165
+    },
+    "count": 13
+  },
+  {
+    "name": "st03",
+    "stop": {
+      "emd": "11140580",
+      "name": "장충동",
+      "photo": "s4-jangchung-jokbal.jpg",
+      "lat": 37.55939,
+      "lng": 127.00479
+    },
+    "count": 20
+  },
+  {
+    "name": "st04",
+    "stop": {
+      "emd": "11110650",
+      "name": "혜화동",
+      "photo": "s5-daehangno-tickets.jpg",
+      "lat": 37.58707,
+      "lng": 126.99814
+    },
+    "count": 26
+  },
+  {
+    "name": "st05",
+    "stop": {
+      "emd": "11110640",
+      "name": "이화동",
+      "photo": "s6-ihwa-mural.jpg",
+      "lat": 37.58,
+      "lng": 127.00336
+    },
+    "count": 32
+  },
+  {
+    "name": "st06",
+    "stop": {
+      "emd": "11170530",
+      "name": "남영동",
+      "photo": "s7-tulips.jpg",
+      "lat": 37.54347,
+      "lng": 126.97486
+    },
+    "count": 38
+  },
+  {
+    "name": "st07",
+    "stop": {
+      "emd": "11170630",
+      "name": "이촌1동",
+      "photo": "u1-hangang-watermelon.jpg",
+      "lat": 37.51572,
+      "lng": 126.97165
+    },
+    "count": 45
+  },
+  {
+    "name": "st08",
+    "stop": {
+      "emd": "11170690",
+      "name": "서빙고동",
+      "photo": "u2-riverside-bike.jpg",
+      "lat": 37.51993,
+      "lng": 126.98962
+    },
+    "count": 52
+  },
+  {
+    "name": "st09",
+    "stop": {
+      "emd": "11170650",
+      "name": "이태원1동",
+      "photo": "u3-itaewon-rooftop.jpg",
+      "lat": 37.53318,
+      "lng": 126.99342
+    },
+    "count": 60
+  },
+  {
+    "name": "st10",
+    "stop": {
+      "emd": "11170685",
+      "name": "한남동",
+      "photo": "u4-hannam-gelato.jpg",
+      "lat": 37.53621,
+      "lng": 127.00382
+    },
+    "count": 67
+  },
+  {
+    "name": "st11",
+    "stop": {
+      "emd": "11170510",
+      "name": "후암동",
+      "photo": "u5-huam-fight.jpg",
+      "lat": 37.54975,
+      "lng": 126.98107
+    },
+    "count": 74
+  },
+  {
+    "name": "st12",
+    "stop": {
+      "emd": "11200645",
+      "name": "옥수동",
+      "photo": "u6-oksu-night.jpg",
+      "lat": 37.54186,
+      "lng": 127.01742
+    },
+    "count": 82
+  },
+  {
+    "name": "st13",
+    "stop": {
+      "emd": "11170555",
+      "name": "청파동",
+      "photo": "u7-park-heart.jpg",
+      "lat": 37.54742,
+      "lng": 126.96683
+    },
+    "count": 89
+  },
+  {
+    "name": "st14",
+    "stop": {
+      "emd": "11140590",
+      "name": "광희동",
+      "photo": "u8-bingsu.jpg",
+      "lat": 37.56634,
+      "lng": 127.00748
+    },
+    "count": 96
+  },
+  {
+    "name": "st15",
+    "stop": {
+      "emd": "11170520",
+      "name": "용산2가동",
+      "photo": "f4-namsan-cablecar.jpg",
+      "lat": 37.54217,
+      "lng": 126.98375
+    },
+    "count": 103
+  },
+  {
+    "name": "st16",
+    "stop": {
+      "emd": "11110540",
+      "name": "삼청동",
+      "photo": "f3-samcheong-cocoa.jpg",
+      "lat": 37.59031,
+      "lng": 126.98202
+    },
+    "count": 110
+  },
+  {
+    "name": "st17",
+    "stop": {
+      "emd": "11110650",
+      "name": "혜화동",
+      "photo": "f6-naksan-sunset.jpg",
+      "lat": 37.58707,
+      "lng": 126.99814
+    },
+    "count": 117
+  },
+  {
+    "name": "st18",
+    "stop": {
+      "emd": "11110600",
+      "name": "가회동",
+      "photo": "f1-bukchon-maple.jpg",
+      "lat": 37.58261,
+      "lng": 126.9864
+    },
+    "count": 124
+  },
+  {
+    "name": "st19",
+    "stop": {
+      "emd": "11110515",
+      "name": "청운효자동",
+      "photo": "f2-seochon-ginkgo.jpg",
+      "lat": 37.58627,
+      "lng": 126.97058
+    },
+    "count": 130
+  },
+  {
+    "name": "st20",
+    "stop": {
+      "emd": "11140570",
+      "name": "필동",
+      "photo": "f5-namsangol-leaf.jpg",
+      "lat": 37.55767,
+      "lng": 126.99356
+    },
+    "count": 137
+  },
+  {
+    "name": "st21",
+    "stop": {
+      "emd": "11110580",
+      "name": "교남동",
+      "photo": "f7-gyeonghuigung.jpg",
+      "lat": 37.57125,
+      "lng": 126.96427
+    },
+    "count": 144
+  },
+  {
+    "name": "st22",
+    "stop": {
+      "emd": "11140615",
+      "name": "신당동",
+      "photo": "f8-sindang-tteokbokki.jpg",
+      "lat": 37.56574,
+      "lng": 127.01384
+    },
+    "count": 151
+  },
+  {
+    "name": "st23",
+    "stop": {
+      "emd": "11140635",
+      "name": "약수동",
+      "photo": "f9-sweet-potato.jpg",
+      "lat": 37.55034,
+      "lng": 127.0103
+    },
+    "count": 158
+  },
+  {
+    "name": "st24",
+    "stop": {
+      "emd": "11170630",
+      "name": "이촌1동",
+      "photo": "01-hangang.jpg",
+      "lat": 37.51572,
+      "lng": 126.97165
+    },
+    "count": 165
+  },
+  {
+    "name": "st25",
+    "stop": {
+      "emd": "11110580",
+      "name": "교남동",
+      "photo": "w3-first-snow.jpg",
+      "lat": 37.57125,
+      "lng": 126.96427
+    },
+    "count": 172
+  },
+  {
+    "name": "st26",
+    "stop": {
+      "emd": "11140540",
+      "name": "회현동",
+      "photo": "02-ornaments.jpg",
+      "lat": 37.55682,
+      "lng": 126.97702
+    },
+    "count": 179
+  },
+  {
+    "name": "st27",
+    "stop": {
+      "emd": "11140550",
+      "name": "명동",
+      "photo": "03-mandu.jpg",
+      "lat": 37.564,
+      "lng": 126.98525
+    },
+    "count": 186
+  },
+  {
+    "name": "st28",
+    "stop": {
+      "emd": "11110530",
+      "name": "사직동",
+      "photo": "04-gwanghwamun.jpg",
+      "lat": 37.57399,
+      "lng": 126.97134
+    },
+    "count": 193
+  },
+  {
+    "name": "st29",
+    "stop": {
+      "emd": "11110615",
+      "name": "종로1·2·3·4가동",
+      "photo": "05-cheonggye.jpg",
+      "lat": 37.57323,
+      "lng": 126.99183
+    },
+    "count": 200
+  },
+  {
+    "name": "st30",
+    "stop": {
+      "emd": "11140520",
+      "name": "소공동",
+      "photo": "w1-ice-rink.jpg",
+      "lat": 37.56454,
+      "lng": 126.97355
+    },
+    "count": 207
+  },
+  {
+    "name": "st31",
+    "stop": {
+      "emd": "11140605",
+      "name": "을지로동",
+      "photo": "w2-euljiro-pub.jpg",
+      "lat": 37.56715,
+      "lng": 126.99688
+    },
+    "count": 214
+  }
+]

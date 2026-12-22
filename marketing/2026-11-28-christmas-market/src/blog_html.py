@@ -52,10 +52,11 @@ def body_html(lines: list[str]) -> str:
     # 본문 글자 크기·행간은 넣지 않는다: 블로그 기본 서체 설정(기본서체·16·180%)을 그대로 따르게.
     BLANK = '<p>&nbsp;</p>'
 
-    def flush():
+    def flush(blank=True):
         if para:
             out.extend(f'<p>{inline(l)}</p>' for l in para)
-            out.append(BLANK)
+            if blank:
+                out.append(BLANK)
             para.clear()
 
     while i < len(lines):
@@ -64,7 +65,10 @@ def body_html(lines: list[str]) -> str:
             flush()
         elif line.startswith('## '):
             flush()
-            out.append(f'<h3 style="color:{ACCENT}">{inline(line[3:])}</h3>')
+            # <h3>로 만들면 네이버가 붙여 넣을 때 제목 태그를 일반 문단으로 바꾸면서 글자 크기를 버린다.
+            # 그래서 캡션처럼 <p> 안 인라인 스타일로 크기·굵기·색을 직접 넣는다 (19px은 에디터 글자 크기 목록에 있는 값).
+            out.append(f'<p><span style="font-size:19px;font-weight:700;color:{ACCENT}">'
+                       f'<b>{inline(line[3:])}</b></span></p>')
             out.append(BLANK)
         elif line.strip() == '---':
             flush()
@@ -88,7 +92,8 @@ def body_html(lines: list[str]) -> str:
             out.append(f'<p style="margin:0 0 16px;text-align:center;font-size:13px;color:#888">{inline(cap)}</p>')
             out.append(BLANK)
         elif line.lstrip().startswith('|'):
-            flush()
+            # 초안에서 표 바로 위 줄에 빈 줄 없이 붙여 쓴 문장(표 제목)은 표에 딱 붙인다
+            flush(blank=False)
             rows = []
             while i < len(lines) and lines[i].lstrip().startswith('|'):
                 rows.append(lines[i]); i += 1
