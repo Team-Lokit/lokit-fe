@@ -1,7 +1,7 @@
 """계절 커플지도 Shorts: 앱을 실제로 쓰는 화면 녹화를 배속으로 이어 붙이고 자막을 얹는다 (1080x1920, 30fps).
 
     cd app && node record.cjs     # 녹화 → app/rec/flow1..2, app/rec/zoom, app/rec/map
-    python3 video.py              # → ../output/shorts.mp4
+    python3 video.py              # → ../output/shorts_2026-12-22.mp4
 
 흐름: 완성 지도(제목) → 첫 사진: '+' → '갤러리에서 선택' → 위치 자동 → '→' → 지도에 동네가 서서히 그려짐
       → 둘째 사진은 1.5배 → 나머지는 지도에 쌓이는 모습만 1.8배
@@ -164,7 +164,7 @@ for i, (cap, a, b) in enumerate(spans, 1):
     chain.append(f"{prev}[{i}:v]overlay=0:0:enable='between(t,{a:.3f},{b:.3f})'{nxt}")
     prev = nxt
 chain.append(f'{prev}fps=30,format=yuv420p[out]')
-mp4 = os.path.join(OUT, 'shorts.mp4')
+mp4 = os.path.join(OUT, 'shorts_2026-12-22.mp4')  # 올린 날짜를 붙인 이름 하나만 둔다
 subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', lst, *inputs,
                 '-f', 'lavfi', '-t', f'{total:.3f}', '-i', 'anullsrc=r=44100:cl=stereo',
                 '-filter_complex', ';'.join(chain), '-map', '[out]', '-map', f'{len(spans) + 1}:a',

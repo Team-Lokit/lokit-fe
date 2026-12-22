@@ -15,7 +15,7 @@ node record.cjs                        # 녹화 → rec/flow1, flow2, zoom, map 
 
 # 3) src 에서
 python3 preview.py                     # 스틸 미리보기 → output/preview/
-python3 video.py                       # → output/shorts.mp4
+python3 video.py                       # → output/shorts_2026-12-22.mp4
 ```
 
 - 녹화는 헤드리스 크롬을 맥 GPU로 돌립니다 (`--use-angle=metal`). swiftshader는 초당 2장밖에 못 찍습니다.
