@@ -1,9 +1,0 @@
-# 생성물 (다시 만들 수 있다)
-app/rec/          # record.cjs 녹화 프레임 (약 500MB)
-app/shots/        # capture.cjs HIDE_UI=1
-app/shots_ui/     # capture.cjs (preview.py 배경)
-app/upload/       # gps_photo.py 가 photos/ 에서 만든 GPS 사진
-*.html            # preview.py / video.py 가 만드는 HTML
-__pycache__/
-.omc/
-.omc/
