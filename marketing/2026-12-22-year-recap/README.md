@@ -48,7 +48,7 @@ python3 video.py                       # → output/shorts_2026-12-22.mp4
 
 ## Shorts 업로드
 
-파일: `output/shorts_2026-12-22.mp4`
+파일: `output/shorts_2026-12-22.mp4` · 주소: https://www.youtube.com/shorts/Vy8ZhZdAE9w
 
 - **AI 표시: "예"** (사진이 AI 생성)
 - 썸네일은 0초(제목 장면)입니다: `output/thumbnail_2026-12-22.png` (`preview.py`의 `1-title.png`와 같음). 결과가 다 드러나는 전국 지도는 고르지 않습니다.
@@ -84,4 +84,4 @@ python3 video.py                       # → output/shorts_2026-12-22.mp4
 애인한테 보내서 우리도 만들어 보자고 해 봐 🤍
 ```
 
-업로드 후 Shorts 주소를 여기에 적습니다.
+올린 주소 (2026-12-22): https://www.youtube.com/shorts/Vy8ZhZdAE9w
