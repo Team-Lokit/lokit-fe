@@ -39,6 +39,7 @@ import { AlbumAddModalContainer } from './albumAddModal/AlbumAddModalContainer';
 import { AlbumRenameModalContainer } from './albumRenameModal/AlbumRenameModalContainer';
 import { AlbumDeleteModalContainer } from './albumDeleteModal/AlbumDeleteModalContainer';
 import LocationPermissionModal from './locationPermissionModal/LocationPermissionModal';
+import PhotoPermissionModal from './photoPermissionModal/PhotoPermissionModal';
 import PhotoSourceSheet from './photoSourceSheet/PhotoSourceSheet';
 import { validateCenterCoordinate } from '../_utils/mapRoute.calc';
 import { readLastViewType, saveLastViewType } from '@/utils/viewTypeStorage';
@@ -160,7 +161,12 @@ export default function MapRoute() {
     ],
   );
 
-  const { selectPhotosFromLibrary, selectPhotosFromCamera } = usePhotoSelect({
+  const {
+    selectPhotosFromLibrary,
+    selectPhotosFromCamera,
+    permissionDeniedSource,
+    closePermissionModal,
+  } = usePhotoSelect({
     onPhotosSelected: handlePhotosSelected,
   });
 
@@ -525,6 +531,10 @@ export default function MapRoute() {
         onClose={() => setIsPhotoSourceSheetOpen(false)}
         onSelectCamera={selectPhotosFromCamera}
         onSelectLibrary={selectPhotosFromLibrary}
+      />
+      <PhotoPermissionModal
+        source={permissionDeniedSource}
+        onClose={closePermissionModal}
       />
     </S.Wrapper>
   );

@@ -1,4 +1,33 @@
-import type { BridgeRequest, BridgeResponse } from '@repo/webview-bridge';
+import {
+  PICK_IMAGE_ERROR_CODES,
+  type BridgeRequest,
+  type BridgeResponse,
+} from '@repo/webview-bridge';
+
+/**
+ * 네이티브가 error 응답을 보냈을 때 reject되는 에러.
+ * - message: 사람이 읽는 메시지 (response.error)
+ * - code: 에러 종류 (response.errorCode). 구버전 앱은 보내지 않을 수 있다.
+ */
+export class BridgeError extends Error {
+  readonly code?: string;
+
+  constructor(message: string, code?: string) {
+    super(message);
+    this.name = 'BridgeError';
+    this.code = code;
+  }
+}
+
+/**
+ * 네이티브가 권한 거부(카메라/사진)로 실패했는지 판단한다.
+ * - 새 앱: errorCode === 'permission'
+ * - errorCode를 보내지 않는 구버전 앱: error 메시지 자체가 'permission'으로 온다
+ */
+export const isPermissionDeniedError = (error: unknown): boolean =>
+  error instanceof BridgeError &&
+  (error.code === PICK_IMAGE_ERROR_CODES.PERMISSION ||
+    error.message === PICK_IMAGE_ERROR_CODES.PERMISSION);
 
 const generateRequestId = (): string => {
   if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) {
@@ -25,7 +54,7 @@ type CallableRequest = BridgeRequest extends infer T
  * - 응답 status에 따라 자동 분기:
  *   - 'success' → resolve(response)
  *   - 'cancelled' → resolve(null)
- *   - 'error' → reject(Error)
+ *   - 'error' → reject(BridgeError)
  */
 export const callBridge = <Res extends BridgeResponse>(
   request: CallableRequest,
@@ -45,7 +74,7 @@ export const callBridge = <Res extends BridgeResponse>(
         return;
       }
       if (response.status === 'error') {
-        reject(new Error(response.error ?? 'Bridge error'));
+        reject(new BridgeError(response.error ?? 'Bridge error', response.errorCode));
         return;
       }
       resolve(response as Res);
