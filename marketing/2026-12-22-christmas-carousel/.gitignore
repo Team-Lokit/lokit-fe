@@ -1,0 +1,9 @@
+# 렌더 결과 (src/render.py 가 다시 만든다)
+output/
+# capture.cjs 앱 캡처 (develop 앱 mock 모드로 다시 찍는다, README 참고)
+src/app/shots/
+# gps_photo.py 가 photos/ 에서 만든 GPS 사진
+src/app/upload/
+__pycache__/
+.omc/
+.DS_Store
