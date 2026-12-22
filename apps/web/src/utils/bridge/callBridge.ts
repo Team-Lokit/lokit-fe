@@ -1,8 +1,4 @@
-import {
-  PICK_IMAGE_ERROR_CODES,
-  type BridgeRequest,
-  type BridgeResponse,
-} from '@repo/webview-bridge';
+import type { BridgeRequest, BridgeResponse } from '@repo/webview-bridge';
 
 /**
  * 네이티브가 error 응답을 보냈을 때 reject되는 에러.
@@ -18,16 +14,6 @@ export class BridgeError extends Error {
     this.code = code;
   }
 }
-
-/**
- * 네이티브가 권한 거부(카메라/사진)로 실패했는지 판단한다.
- * - 새 앱: errorCode === 'permission'
- * - errorCode를 보내지 않는 구버전 앱: error 메시지 자체가 'permission'으로 온다
- */
-export const isPermissionDeniedError = (error: unknown): boolean =>
-  error instanceof BridgeError &&
-  (error.code === PICK_IMAGE_ERROR_CODES.PERMISSION ||
-    error.message === PICK_IMAGE_ERROR_CODES.PERMISSION);
 
 const generateRequestId = (): string => {
   if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) {

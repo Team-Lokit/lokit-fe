@@ -4,7 +4,7 @@
  * - 새 메시지 타입 추가 시 BRIDGE_MESSAGE_TYPES와 해당 Request/Response 인터페이스를 함께 추가.
  */
 
-import type { GpsCoordinates } from './utils/parseGpsFromExif';
+import type { GpsCoordinates } from './utils/photoExif';
 
 export const BRIDGE_MESSAGE_TYPES = {
   PICK_IMAGE: 'PICK_IMAGE',
@@ -175,6 +175,6 @@ export {
   parsePhotoExif,
   type GpsCoordinates,
   type PhotoExif,
-} from './utils/parseGpsFromExif';
+} from './utils/photoExif';
 export { getPushTargetPath } from './utils/getPushTargetPath';
 export { isDevUrl } from './utils/isDevUrl';

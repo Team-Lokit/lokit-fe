@@ -4,7 +4,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const showToast = vi.fn();
 vi.mock('@/components/toast', () => ({ useToast: () => ({ showToast }) }));
 vi.mock('@/utils/environment', () => ({ checkIsInWebView: () => true }));
-vi.mock('@/utils/bridge/requestImageFromBridge', () => ({
+vi.mock('@/utils/bridge/requestImageFromBridge', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/utils/bridge/requestImageFromBridge')>()),
   requestImageFromBridge: vi.fn(),
 }));
 

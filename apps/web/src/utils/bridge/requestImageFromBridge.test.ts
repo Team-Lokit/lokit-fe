@@ -1,9 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('./callBridge', () => ({ callBridge: vi.fn() }));
+vi.mock('./callBridge', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./callBridge')>()),
+  callBridge: vi.fn(),
+}));
 
 import { callBridge } from './callBridge';
-import { requestImageFromBridge } from './requestImageFromBridge';
+import { BridgeError } from './callBridge';
+import {
+  isPermissionDeniedError,
+  requestImageFromBridge,
+} from './requestImageFromBridge';
 
 const mockCallBridge = vi.mocked(callBridge);
 
@@ -80,5 +87,21 @@ describe('requestImageFromBridge', () => {
     const result = await requestImageFromBridge();
 
     expect(result?.[0].location).toBeUndefined();
+  });
+});
+
+describe('isPermissionDeniedError', () => {
+  it('errorCode가 permission이면 true (새 앱)', () => {
+    expect(isPermissionDeniedError(new BridgeError('denied', 'permission'))).toBe(true);
+  });
+
+  it('errorCode 없이 error가 permission이어도 true (errorCode를 보내지 않는 구버전 앱)', () => {
+    expect(isPermissionDeniedError(new BridgeError('permission'))).toBe(true);
+  });
+
+  it('그 밖의 에러는 false', () => {
+    expect(isPermissionDeniedError(new BridgeError('boom', 'others'))).toBe(false);
+    expect(isPermissionDeniedError(new Error('permission'))).toBe(false);
+    expect(isPermissionDeniedError('permission')).toBe(false);
   });
 });

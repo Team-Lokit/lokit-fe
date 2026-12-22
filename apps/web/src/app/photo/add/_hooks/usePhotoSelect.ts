@@ -1,13 +1,16 @@
 'use client';
 
 import { useCallback, useRef, useState } from 'react';
-import { PICK_IMAGE_ERROR_CODES, type PickImageSource } from '@repo/webview-bridge';
+import type { PickImageSource } from '@repo/webview-bridge';
 import type { PhotoLocation, SelectedPhoto } from '../_types/photo';
 import { fileToSelectedPhoto } from '../_utils/fileToSelectedPhoto';
 import { ALLOWED_IMAGE_MIME_TYPES, isAllowedImageType } from '@/constants/image';
 import { useToast } from '@/components/toast';
-import { BridgeError, isPermissionDeniedError } from '@/utils/bridge/callBridge';
-import { requestImageFromBridge } from '@/utils/bridge/requestImageFromBridge';
+import {
+  getPickImageErrorMessage,
+  isPermissionDeniedError,
+  requestImageFromBridge,
+} from '@/utils/bridge/requestImageFromBridge';
 import { checkIsInWebView } from '@/utils/environment';
 
 interface UsePhotoSelectOptions {
@@ -29,11 +32,6 @@ interface UsePhotoSelectReturn {
   /** 권한 안내 모달 닫기 */
   closePermissionModal: () => void;
 }
-
-const getPickErrorMessage = (error: unknown): string =>
-  error instanceof BridgeError && error.code === PICK_IMAGE_ERROR_CODES.CAMERA_UNAVAILABLE
-    ? '카메라를 사용할 수 없어요'
-    : '사진을 불러오지 못했어요';
 
 export const usePhotoSelect = (options?: UsePhotoSelectOptions): UsePhotoSelectReturn => {
   const [isLoading, setIsLoading] = useState(false);
@@ -71,7 +69,7 @@ export const usePhotoSelect = (options?: UsePhotoSelectOptions): UsePhotoSelectR
         if (isPermissionDeniedError(error)) {
           setPermissionDeniedSource(source);
         } else {
-          showToast(getPickErrorMessage(error));
+          showToast(getPickImageErrorMessage(error));
         }
       } finally {
         setIsLoading(false);
