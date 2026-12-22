@@ -73,6 +73,12 @@ export const ContainerB = styled.div`
   gap: 8px;
   margin-top: 12px;
   overflow-x: auto;
+
+  /* 칩이 줄어들며 글자가 꺾이지 않도록, 넘치면 줄어드는 대신 가로로 스크롤한다 */
+  & > * {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
 `;
 
 export const ChipIcon = styled.div`
