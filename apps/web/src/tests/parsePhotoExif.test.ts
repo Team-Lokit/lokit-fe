@@ -72,4 +72,16 @@ describe('parsePhotoExif (위치 + 촬영일을 한 번에 파싱)', () => {
 
     expect(parsePhotoExif(buf)).toEqual({ location: null, takenAt: null });
   });
+
+  it('GPS 값이 0/0으로 지워져 NaN이 되면 위치는 null (Android 사진 피커가 넘기는 사본)', () => {
+    mockLoad.mockReturnValue({ gps: { Latitude: NaN, Longitude: NaN } } as never);
+
+    expect(parsePhotoExif(buf).location).toBeNull();
+  });
+
+  it('위경도가 모두 0이면 지워진 GPS로 보고 위치는 null', () => {
+    mockLoad.mockReturnValue({ gps: { Latitude: 0, Longitude: 0 } } as never);
+
+    expect(parsePhotoExif(buf).location).toBeNull();
+  });
 });

@@ -170,6 +170,7 @@ export type BridgeResponse =
   | GetDeviceTokenResponse;
 
 export {
+  isValidGpsCoordinates,
   parseGpsFromExif,
   parsePhotoExif,
   type GpsCoordinates,

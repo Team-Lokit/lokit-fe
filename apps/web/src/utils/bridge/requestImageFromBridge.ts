@@ -1,5 +1,6 @@
 import {
   BRIDGE_MESSAGE_TYPES,
+  isValidGpsCoordinates,
   type GpsCoordinates,
   type PickedAsset,
   type PickImageOptions,
@@ -24,7 +25,8 @@ const assetToFile = async (asset: PickedAsset): Promise<BridgePickedFile> => {
     file,
     width: asset.width,
     height: asset.height,
-    location: asset.location,
+    // 구버전 앱은 NaN 좌표(Android의 GPS가 지워진 사진)를 보내고, JSON을 거치면 null이 된다
+    location: isValidGpsCoordinates(asset.location) ? asset.location : undefined,
     takenAt: asset.takenAt,
   };
 };

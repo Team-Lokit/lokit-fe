@@ -25,13 +25,24 @@ export interface PhotoExif {
 
 type ExifTags = NonNullable<ExpandedTags['exif']>;
 
+/**
+ * 실제 촬영 위치로 쓸 수 있는 좌표인지 확인한다.
+ * - NaN/Infinity/null 거부: Android 사진 피커는 GPS를 0/0 분수로 지운 사본을 넘겨서
+ *   exifreader 계산 결과가 NaN이 되고, 브리지 JSON을 거치면 null이 된다.
+ * - (0, 0) 거부: GPS를 0으로 지운 사본. 실제 그 위치(기니만 바다)에서 찍을 일은 없다.
+ */
+export const isValidGpsCoordinates = (value: unknown): value is GpsCoordinates => {
+  if (!value || typeof value !== 'object') return false;
+  const { latitude, longitude } = value as Record<string, unknown>;
+  if (typeof latitude !== 'number' || typeof longitude !== 'number') return false;
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return false;
+  if (Math.abs(latitude) > 90 || Math.abs(longitude) > 180) return false;
+  return !(latitude === 0 && longitude === 0);
+};
+
 const readGps = (tags: ExpandedTags): GpsCoordinates | null => {
-  const latitude = tags.gps?.Latitude;
-  const longitude = tags.gps?.Longitude;
-  if (typeof latitude !== 'number' || typeof longitude !== 'number') {
-    return null;
-  }
-  return { latitude, longitude };
+  const coordinates = { latitude: tags.gps?.Latitude, longitude: tags.gps?.Longitude };
+  return isValidGpsCoordinates(coordinates) ? coordinates : null;
 };
 
 /** EXIF 날짜 "YYYY:MM:DD HH:MM:SS" */

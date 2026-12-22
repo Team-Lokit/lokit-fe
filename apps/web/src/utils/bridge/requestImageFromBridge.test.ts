@@ -61,4 +61,24 @@ describe('requestImageFromBridge', () => {
 
     expect(result?.[0].location).toBeUndefined();
   });
+
+  it('좌표가 null인 위치는 버린다 (구버전 앱이 NaN 좌표를 JSON으로 보내면 null이 된다)', async () => {
+    mockCallBridge.mockResolvedValue({
+      type: 'PICK_IMAGE_RESULT',
+      requestId: 'r1',
+      status: 'success',
+      assets: [
+        {
+          uri: 'data:image/jpeg;base64,AAAA',
+          fileName: 'a.jpg',
+          type: 'image/jpeg',
+          location: { latitude: null, longitude: null } as never,
+        },
+      ],
+    });
+
+    const result = await requestImageFromBridge();
+
+    expect(result?.[0].location).toBeUndefined();
+  });
 });
