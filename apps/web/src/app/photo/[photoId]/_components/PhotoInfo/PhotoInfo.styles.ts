@@ -71,7 +71,8 @@ export const ContainerB = styled.div`
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-top: 12px;
+  margin: 12px -16px 0;
+  padding: 0 16px;
   overflow-x: auto;
   scrollbar-width: none;
 
