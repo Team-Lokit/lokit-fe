@@ -73,6 +73,11 @@ export const ContainerB = styled.div`
   gap: 8px;
   margin-top: 12px;
   overflow-x: auto;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
 
   /* 칩이 줄어들며 글자가 꺾이지 않도록, 넘치면 줄어드는 대신 가로로 스크롤한다 */
   & > * {
