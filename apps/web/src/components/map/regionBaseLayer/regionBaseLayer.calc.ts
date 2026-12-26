@@ -167,3 +167,27 @@ export const getFocusedRegionCodes = (
   collection.features
     .map(({ properties }) => properties.code)
     .filter((code) => getParent(code) === focusedParentCode);
+
+/**
+ * 포커싱을 아직 계산하지 않은 단계는 모든 구역을 어둡게 칠한다
+ * (계산이 끝나면 포커싱 구역만 밝아지므로, 밝았다가 어두워지는 것보다 자연스럽다)
+ */
+const NONE_FOCUSED: string[] = [];
+
+/**
+ * 단계별 레이어에 적용할 포커싱 구역 코드
+ * - null: 모든 구역이 포커싱 (밝게)
+ * - 빈 배열: 포커싱 구역 없음 (모두 어둡게)
+ *
+ * @param focusedLevel 포커싱을 계산한 단계
+ * @param focusedCodes 계산한 단계의 포커싱 구역 코드
+ */
+export const getLayerFocusedCodes = (
+  level: RegionLevel,
+  focusedLevel: RegionLevel,
+  focusedCodes: string[] | null,
+): string[] | null => {
+  // 시·도는 상위 구역이 전국 하나라 계산 없이 항상 모두 포커싱
+  if (level === 'sido') return null;
+  return level === focusedLevel ? focusedCodes : NONE_FOCUSED;
+};

@@ -1,6 +1,7 @@
 import {
   findFocusedParentCode,
   getFocusedRegionCodes,
+  getLayerFocusedCodes,
   getGridSamplePoints,
   getParentRegionCode,
   getRegionLevelByZoom,
@@ -201,5 +202,22 @@ describe('포커싱된 구역 코드', () => {
       '41110',
       '41130',
     ]);
+  });
+});
+
+describe('단계별 레이어의 포커싱 구역 코드', () => {
+  it('시·도 단계는 계산한 단계와 관계없이 모든 구역이 포커싱(null)', () => {
+    expect(getLayerFocusedCodes('sido', 'sgg', ['41110'])).toBeNull();
+  });
+
+  it('포커싱을 계산한 단계는 계산한 코드를 그대로 쓴다', () => {
+    expect(getLayerFocusedCodes('sgg', 'sgg', ['41110'])).toEqual(['41110']);
+    // 바다만 보여서 포커싱 구역이 없으면 모두 밝게
+    expect(getLayerFocusedCodes('sgg', 'sgg', null)).toBeNull();
+  });
+
+  it('아직 포커싱을 계산하지 않은 단계는 모두 어둡게(빈 배열)', () => {
+    expect(getLayerFocusedCodes('emd', 'sgg', ['41110'])).toEqual([]);
+    expect(getLayerFocusedCodes('sgg', 'sido', null)).toEqual([]);
   });
 });

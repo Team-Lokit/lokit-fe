@@ -13,6 +13,7 @@ import type { RegionLevel } from '@/types/map.type';
 import type { RegionFeatureCollection } from '../regionPhotoLayer/regionBoundary.calc';
 import {
   getFocusedRegionCodes,
+  getLayerFocusedCodes,
   getParentRegionCode,
   toLabelPointCollection,
   toRegionLabelCollection,
@@ -55,7 +56,7 @@ interface LevelLayersProps {
   fillBeforeId?: string;
   /** 지명 필터 (사진 영역 구역 제외) */
   labelFilter: FilterSpecification;
-  /** 포커싱된 구역 코드. null 이면 모든 구역이 포커싱 (시·도 단계 등) */
+  /** 포커싱된 구역 코드. null 이면 모든 구역이 포커싱 (시·도 단계 등), 빈 배열이면 모두 어둡게 */
   focusedCodes: string[] | null;
 }
 
@@ -101,7 +102,6 @@ const getLabelPaint = (
 
 /** 시·도 단계는 모든 구역이 포커싱 */
 const ALL_FOCUSED_LABEL_PAINT = getLabelPaint(null);
-
 const LevelLayers = ({
   level,
   collection,
@@ -224,7 +224,7 @@ const RegionBaseLayer = ({ hiddenLabelCodes = [], onReady }: RegionBaseLayerProp
           collection={collections[level]}
           fillBeforeId={FILL_BELOW_WATER[level] ? waterLayerId : undefined}
           labelFilter={labelFilter}
-          focusedCodes={level === focus.level ? focusedCodes : null}
+          focusedCodes={getLayerFocusedCodes(level, focus.level, focusedCodes)}
         />
       ))}
       <SidoIslandLabels />
