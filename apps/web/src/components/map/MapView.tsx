@@ -23,6 +23,8 @@ interface MapViewProps {
   regions: MapRegion[];
   onRegionClick: (region: MapRegion) => void;
   onViewStateChange?: (viewState: LocationState) => void;
+  /** 지도 이동이 끝났을 때 (디바운스 중인 뷰 상태를 바로 반영하는 용도) */
+  onMoveEnd?: () => void;
 }
 
 export interface MapViewHandle {
@@ -35,7 +37,7 @@ const isSameView = (a: LocationState, b: LocationState) =>
   a.latitude === b.latitude && a.longitude === b.longitude && a.zoom === b.zoom;
 
 const MapView = forwardRef<MapViewHandle, MapViewProps>(
-  ({ locationState, regions, onRegionClick, onViewStateChange }, ref) => {
+  ({ locationState, regions, onRegionClick, onViewStateChange, onMoveEnd }, ref) => {
     const mapRef = useRef<MapRef>(null);
     const isProgrammaticMoveRef = useRef(false);
     // 지도가 지금 있는(또는 flyTo 로 가고 있는) 위치
@@ -117,6 +119,7 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(
           }}
           onMoveEnd={() => {
             isProgrammaticMoveRef.current = false;
+            onMoveEnd?.();
           }}
           mapStyle="mapbox://styles/lokit1220/cmlw1c5hh004w01sqblp751wd"
           // 바탕 지도 지명을 앱 폰트(Pretendard)로 그린다
