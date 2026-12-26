@@ -5,7 +5,12 @@ import type { PickImageSource } from '@repo/webview-bridge';
 import type { PhotoLocation, SelectedPhoto } from '../_types/photo';
 import { fileToSelectedPhoto } from '../_utils/fileToSelectedPhoto';
 import { ALLOWED_IMAGE_MIME_TYPES, isAllowedImageType } from '@/constants/image';
-import { requestImageFromBridge } from '@/utils/bridge/requestImageFromBridge';
+import { useToast } from '@/components/toast';
+import {
+  getPickImageErrorMessage,
+  isPermissionDeniedError,
+  requestImageFromBridge,
+} from '@/utils/bridge/requestImageFromBridge';
 import { checkIsInWebView } from '@/utils/environment';
 
 interface UsePhotoSelectOptions {
@@ -19,10 +24,20 @@ interface UsePhotoSelectReturn {
   selectPhotosFromLibrary: () => void;
   /** 카메라로 사진 촬영 */
   selectPhotosFromCamera: () => void;
+  /**
+   * 권한이 거부되어 안내가 필요한 사진 출처. 안내할 게 없으면 null
+   * - 'library': 사진 권한, 'camera': 카메라(+사진 저장) 권한
+   */
+  permissionDeniedSource: PickImageSource | null;
+  /** 권한 안내 모달 닫기 */
+  closePermissionModal: () => void;
 }
 
 export const usePhotoSelect = (options?: UsePhotoSelectOptions): UsePhotoSelectReturn => {
   const [isLoading, setIsLoading] = useState(false);
+  const [permissionDeniedSource, setPermissionDeniedSource] =
+    useState<PickImageSource | null>(null);
+  const { showToast } = useToast();
   const optionsRef = useRef(options);
   optionsRef.current = options;
 
@@ -49,12 +64,21 @@ export const usePhotoSelect = (options?: UsePhotoSelectOptions): UsePhotoSelectR
         await processFiles(
           picked.map((p) => ({ file: p.file, location: p.location, takenAt: p.takenAt })),
         );
+      } catch (error) {
+        // 실패를 삼키면 사용자는 버튼을 눌러도 아무 반응이 없다고 느끼고 이탈한다
+        if (isPermissionDeniedError(error)) {
+          setPermissionDeniedSource(source);
+        } else {
+          showToast(getPickImageErrorMessage(error));
+        }
       } finally {
         setIsLoading(false);
       }
     },
-    [processFiles],
+    [processFiles, showToast],
   );
+
+  const closePermissionModal = useCallback(() => setPermissionDeniedSource(null), []);
 
   const selectPhotosFromInput = useCallback(
     (source: PickImageSource) => {
@@ -121,5 +145,7 @@ export const usePhotoSelect = (options?: UsePhotoSelectOptions): UsePhotoSelectR
     isLoading,
     selectPhotosFromLibrary,
     selectPhotosFromCamera,
+    permissionDeniedSource,
+    closePermissionModal,
   };
 };

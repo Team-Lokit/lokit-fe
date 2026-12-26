@@ -1,11 +1,13 @@
 import {
   BRIDGE_MESSAGE_TYPES,
+  PICK_IMAGE_ERROR_CODES,
+  isValidGpsCoordinates,
   type GpsCoordinates,
   type PickedAsset,
   type PickImageOptions,
   type PickImageResponse,
 } from '@repo/webview-bridge';
-import { callBridge } from './callBridge';
+import { BridgeError, callBridge } from './callBridge';
 
 export interface BridgePickedFile {
   file: File;
@@ -24,7 +26,8 @@ const assetToFile = async (asset: PickedAsset): Promise<BridgePickedFile> => {
     file,
     width: asset.width,
     height: asset.height,
-    location: asset.location,
+    // 구버전 앱은 NaN 좌표(Android의 GPS가 지워진 사진)를 보내고, JSON을 거치면 null이 된다
+    location: isValidGpsCoordinates(asset.location) ? asset.location : undefined,
     takenAt: asset.takenAt,
   };
 };
@@ -44,3 +47,19 @@ export const requestImageFromBridge = async (
   if (!response) return null;
   return Promise.all((response.assets ?? []).map(assetToFile));
 };
+
+/**
+ * 사진 선택이 권한 거부(카메라/사진)로 실패했는지 판단한다.
+ * - 새 앱: errorCode === 'permission'
+ * - errorCode를 보내지 않는 구버전 앱: error 메시지 자체가 'permission'으로 온다
+ */
+export const isPermissionDeniedError = (error: unknown): boolean =>
+  error instanceof BridgeError &&
+  (error.code === PICK_IMAGE_ERROR_CODES.PERMISSION ||
+    error.message === PICK_IMAGE_ERROR_CODES.PERMISSION);
+
+/** 권한 거부가 아닌 사진 선택 실패를 사용자에게 알릴 문구 */
+export const getPickImageErrorMessage = (error: unknown): string =>
+  error instanceof BridgeError && error.code === PICK_IMAGE_ERROR_CODES.CAMERA_UNAVAILABLE
+    ? '카메라를 사용할 수 없어요'
+    : '사진을 불러오지 못했어요';

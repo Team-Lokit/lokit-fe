@@ -2,12 +2,24 @@
 
 import { useMemo } from 'react';
 import { Layer, Source } from 'react-map-gl/mapbox';
-import type { FilterSpecification, SymbolLayerSpecification } from 'mapbox-gl';
+import type {
+  ExpressionSpecification,
+  FillLayerSpecification,
+  FilterSpecification,
+  SymbolLayerSpecification,
+} from 'mapbox-gl';
 import { MAP_BASE_STYLE, MAP_REGION_CONFIG } from '@/constants/map';
 import type { RegionLevel } from '@/types/map.type';
 import type { RegionFeatureCollection } from '../regionPhotoLayer/regionBoundary.calc';
-import { toLabelPointCollection, toRegionLabelCollection } from './regionBaseLayer.calc';
+import {
+  getFocusedRegionCodes,
+  getLayerFocusedCodes,
+  getParentRegionCode,
+  toLabelPointCollection,
+  toRegionLabelCollection,
+} from './regionBaseLayer.calc';
 import { useBaseMapReady } from './useBaseMapReady';
+import { useFocusedParentRegion } from './useFocusedParentRegion';
 import { useRegionBaseData } from './useRegionBaseData';
 import {
   REGION_BASE_LAYER_PREFIX,
@@ -44,6 +56,8 @@ interface LevelLayersProps {
   fillBeforeId?: string;
   /** 지명 필터 (사진 영역 구역 제외) */
   labelFilter: FilterSpecification;
+  /** 포커싱된 구역 코드. null 이면 모든 구역이 포커싱 (시·도 단계 등), 빈 배열이면 모두 어둡게 */
+  focusedCodes: string[] | null;
 }
 
 /** 지명 글자 스타일 */
@@ -55,17 +69,49 @@ const LABEL_LAYOUT = {
   'text-letter-spacing': -0.02,
 } satisfies SymbolLayerSpecification['layout'];
 
-const LABEL_PAINT = {
-  'text-color': MAP_BASE_STYLE.LABEL_COLOR,
-} satisfies SymbolLayerSpecification['paint'];
+/** 포커싱 여부에 따라 값을 고르는 식. focusedCodes 가 null 이면 모든 구역이 포커싱 */
+const byFocus = (
+  focusedCodes: string[] | null,
+  focused: string,
+  other: string,
+): string | ExpressionSpecification =>
+  focusedCodes
+    ? ['case', ['in', ['get', 'code'], ['literal', focusedCodes]], focused, other]
+    : focused;
 
+const getFillPaint = (
+  focusedCodes: string[] | null,
+): FillLayerSpecification['paint'] => ({
+  'fill-color': byFocus(
+    focusedCodes,
+    MAP_BASE_STYLE.FOCUSED_REGION_FILL_COLOR,
+    MAP_BASE_STYLE.REGION_FILL_COLOR,
+  ),
+});
+
+/** 포커싱된 구역 이름은 밝은 글자색, 그 외 구역 이름은 어두운 글자색 */
+const getLabelPaint = (
+  focusedCodes: string[] | null,
+): SymbolLayerSpecification['paint'] => ({
+  'text-color': byFocus(
+    focusedCodes,
+    MAP_BASE_STYLE.FOCUSED_LABEL_COLOR,
+    MAP_BASE_STYLE.LABEL_COLOR,
+  ),
+});
+
+/** 시·도 단계는 모든 구역이 포커싱 */
+const ALL_FOCUSED_LABEL_PAINT = getLabelPaint(null);
 const LevelLayers = ({
   level,
   collection,
   fillBeforeId,
   labelFilter,
+  focusedCodes,
 }: LevelLayersProps) => {
   const labels = useMemo(() => toRegionLabelCollection(collection), [collection]);
+  const fillPaint = useMemo(() => getFillPaint(focusedCodes), [focusedCodes]);
+  const labelPaint = useMemo(() => getLabelPaint(focusedCodes), [focusedCodes]);
   const id = `${REGION_BASE_LAYER_PREFIX}${level}`;
   const zoomRange = LEVEL_ZOOM_RANGE[level];
 
@@ -76,7 +122,7 @@ const LevelLayers = ({
           id={`${id}-fill`}
           type="fill"
           beforeId={fillBeforeId}
-          paint={{ 'fill-color': MAP_BASE_STYLE.REGION_FILL_COLOR }}
+          paint={fillPaint}
           {...zoomRange}
         />
         <Layer
@@ -96,7 +142,7 @@ const LevelLayers = ({
           type="symbol"
           filter={labelFilter}
           layout={LABEL_LAYOUT}
-          paint={LABEL_PAINT}
+          paint={labelPaint}
           {...zoomRange}
         />
       </Source>
@@ -117,7 +163,7 @@ const SidoIslandLabels = () => (
       id={SIDO_ISLAND_LABEL_ID}
       type="symbol"
       layout={{ ...LABEL_LAYOUT, 'text-anchor': 'top', 'text-offset': [0, 0.4] }}
-      paint={LABEL_PAINT}
+      paint={ALL_FOCUSED_LABEL_PAINT}
       {...LEVEL_ZOOM_RANGE.sido}
     />
   </Source>
@@ -136,11 +182,22 @@ interface RegionBaseLayerProps {
 /**
  * 무채색 행정구역 바탕 지도
  * Mapbox 기본 레이어를 정리하고, 현재 줌 단계의 행정구역 면·경계선·지명을 경계 데이터로 그린다.
+ * 화면에서 가장 넓게 보이는 상위 구역(포커싱 구역)에 속한 구역은 밝게, 그 외 구역은 어둡게 칠한다.
  */
 const RegionBaseLayer = ({ hiddenLabelCodes = [], onReady }: RegionBaseLayerProps) => {
   const { ready, waterLayerId } = useSimplifiedBaseStyle();
   useBaseMapReady(ready, onReady);
-  const collections = useRegionBaseData();
+  const { collections, regions, sggCodes } = useRegionBaseData();
+  const focus = useFocusedParentRegion(regions, sggCodes);
+
+  // 포커싱 상위 구역에 속한 구역 코드 (계산한 단계의 레이어에만 적용)
+  const focusedCodes = useMemo(() => {
+    const { level, code } = focus;
+    if (!code) return null;
+    return getFocusedRegionCodes(collections[level], code, (regionCode) =>
+      getParentRegionCode(level, regionCode, sggCodes),
+    );
+  }, [focus, collections, sggCodes]);
 
   // 구역 구성이 같으면 같은 필터를 유지해서 레이어 갱신을 줄인다
   const hiddenLabelKey = [...hiddenLabelCodes].sort().join('|');
@@ -167,6 +224,7 @@ const RegionBaseLayer = ({ hiddenLabelCodes = [], onReady }: RegionBaseLayerProp
           collection={collections[level]}
           fillBeforeId={FILL_BELOW_WATER[level] ? waterLayerId : undefined}
           labelFilter={labelFilter}
+          focusedCodes={getLayerFocusedCodes(level, focus.level, focusedCodes)}
         />
       ))}
       <SidoIslandLabels />

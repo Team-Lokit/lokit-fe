@@ -5,6 +5,7 @@ import { CacheProvider, ThemeProvider } from '@emotion/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
 import { PropsWithChildren, useEffect, useMemo, useState } from 'react';
+import { useIsWebView } from '@/hooks/useIsWebView';
 import { theme } from '@/theme';
 import { EnableMockClient } from '@/mocks/EnableMockClient';
 import GlobalStyles from '@/theme/globalStyles';
@@ -54,6 +55,7 @@ export function AppProviders({
 }: AppProvidersProps) {
   // 자식의 첫 쿼리보다 먼저 적용돼야 해서 effect가 아닌 렌더 중에 설정한다 (같은 값을 다시 넣어도 무해)
   setRedirectOnUnauthorized(isLoggedIn);
+  const isWebView = useIsWebView();
 
   const [queryClient] = useState(
     () =>
@@ -120,7 +122,10 @@ export function AppProviders({
               </ToastProvider>
             </PhotoProvider>
           </AuthProvider>
-          {showDevtools ? <ReactQueryDevtools initialIsOpen={false} /> : null}
+          {/* 앱(WebView)에서는 플로팅 버튼이 하단 버튼을 가리고, 디버깅은 Safari/Chrome 인스펙터로 한다 */}
+          {showDevtools && !isWebView ? (
+            <ReactQueryDevtools initialIsOpen={false} />
+          ) : null}
         </QueryClientProvider>
       </ThemeProvider>
     </CacheProvider>

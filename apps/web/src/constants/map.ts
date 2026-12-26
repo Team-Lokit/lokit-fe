@@ -56,16 +56,25 @@ export const MAP_REGION_CONFIG = {
 export const MAP_BASE_STYLE = {
   /** 바다·강 */
   WATER_COLOR: '#000000',
-  /** 우리 경계 데이터 밖의 땅 (북한, 주변국) */
-  CONTEXT_LAND_COLOR: '#202126',
-  /** 행정구역 (현재 줌 단계 구역) */
-  REGION_FILL_COLOR: '#2C2D33',
-  /** 행정구역 경계선 */
-  REGION_LINE_COLOR: '#18191D',
+  /** 우리 경계 데이터 밖의 땅 (북한, 주변국). 포커싱되지 않은 구역과 같은 색 */
+  CONTEXT_LAND_COLOR: '#17171A',
+  /**
+   * 포커싱된 구역 (화면에서 가장 넓게 보이는 상위 구역에 속한 구역)
+   * BlueWhite/20 을 검정 바다 위에 올린 색. 아래 레이어 색에 따라 달라지지 않도록 불투명 색으로 둔다
+   */
+  FOCUSED_REGION_FILL_COLOR: '#2C2D33',
+  /** 그 외 구역 (BlueWhite/10 을 검정 바다 위에 올린 색) */
+  REGION_FILL_COLOR: '#17171A',
+  /** 행정구역 경계선 (black-opacity/50) */
+  REGION_LINE_COLOR: colors.blackOpacity[50],
   REGION_LINE_WIDTH: 1,
-  /** 행정구역 이름 (caption-11-bold, Grayscale/600) */
-  LABEL_COLOR: colors.grayScale[600],
+  /** 포커싱된 구역 이름 (caption-11-bold, Grayscale/600) */
+  FOCUSED_LABEL_COLOR: colors.grayScale[600],
+  /** 그 외 구역 이름 (Grayscale/800) */
+  LABEL_COLOR: colors.grayScale[800],
   LABEL_SIZE: 11,
+  /** 포커싱 구역 계산 시 화면을 나눠 볼 격자 (가로 × 세로 칸 수) */
+  FOCUS_SAMPLE_GRID: { cols: 9, rows: 16 },
   /**
    * 시·도 단계에서 따로 표시할 섬 지명 (섬 아래에 표시)
    * 시·도 지명은 내륙에만 찍혀 멀리 떨어진 섬이 이름 없는 얼룩처럼 보이므로 섬 이름을 함께 표시한다.

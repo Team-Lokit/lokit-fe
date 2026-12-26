@@ -11,6 +11,7 @@ import PhotoSourceSheet from '@/app/_components/photoSourceSheet/PhotoSourceShee
 import { checkIsInWebView } from '@/utils/environment';
 import { usePhotoContext } from '../_contexts/PhotoContext';
 import { usePhotoSelect } from './_hooks/usePhotoSelect';
+import PhotoPermissionModal from '@/app/_components/photoPermissionModal/PhotoPermissionModal';
 import type { SelectedPhoto } from './_types/photo';
 import * as S from './page.styles';
 
@@ -46,7 +47,13 @@ export default function PhotoAddPage() {
     [addPhotos, setSelectedPhoto, resetPhotoNoteState, setInitialAlbumId, router],
   );
 
-  const { isLoading, selectPhotosFromLibrary, selectPhotosFromCamera } = usePhotoSelect({
+  const {
+    isLoading,
+    selectPhotosFromLibrary,
+    selectPhotosFromCamera,
+    permissionDeniedSource,
+    closePermissionModal,
+  } = usePhotoSelect({
     onPhotosSelected: handlePhotosSelected,
   });
 
@@ -121,6 +128,10 @@ export default function PhotoAddPage() {
         onClose={() => setIsPhotoSourceSheetOpen(false)}
         onSelectCamera={selectPhotosFromCamera}
         onSelectLibrary={selectPhotosFromLibrary}
+      />
+      <PhotoPermissionModal
+        source={permissionDeniedSource}
+        onClose={closePermissionModal}
       />
     </S.Container>
   );

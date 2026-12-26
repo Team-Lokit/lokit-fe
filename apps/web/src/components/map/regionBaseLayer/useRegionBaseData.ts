@@ -26,7 +26,19 @@ interface BaseView {
 
 /** 받은 읍·면·동 파일만 모은다. (모듈 상수로 두어 useQueries 결과 메모이제이션이 유지되게 한다) */
 const collectLoaded = (results: { data?: RegionBoundaryData }[]) =>
-  results.flatMap((result) => (result.data ? [result.data.collection] : []));
+  results.flatMap((result) => (result.data ? [result.data] : []));
+
+const EMPTY_REGIONS: ProjectedRegion[] = [];
+const EMPTY_CODES: ReadonlySet<string> = new Set();
+
+export interface RegionBaseData {
+  /** 구역 단위별 경계 GeoJSON (바탕 지도 레이어용) */
+  collections: Record<RegionLevel, RegionFeatureCollection>;
+  /** 구역 단위별 투영된 경계 (포커싱 구역 판단용) */
+  regions: Record<RegionLevel, ProjectedRegion[]>;
+  /** 경계 데이터에 있는 시·군·구 코드 (읍·면·동의 상위 구역 판단용) */
+  sggCodes: ReadonlySet<string>;
+}
 
 const isSameView = (a: BaseView, b: BaseView) =>
   a.level === b.level && a.emdSidoCodes.join('|') === b.emdSidoCodes.join('|');
@@ -39,7 +51,7 @@ const isSameView = (a: BaseView, b: BaseView) =>
  *
  * 사진 영역과 같은 쿼리를 써서 이미 받은 파일은 다시 받지 않는다.
  */
-export const useRegionBaseData = (): Record<RegionLevel, RegionFeatureCollection> => {
+export const useRegionBaseData = (): RegionBaseData => {
   const { current: mapRef } = useMap();
   const [view, setView] = useState<BaseView>({ level: 'sido', emdSidoCodes: [] });
 
@@ -50,30 +62,36 @@ export const useRegionBaseData = (): Record<RegionLevel, RegionFeatureCollection
     ...getRegionBoundaryQueryOptions(MAP_REGION_CONFIG.BOUNDARY_PATH.sgg),
     enabled: view.level !== 'sido',
   });
-  const emdCollections = useQueries({
+  const emdData = useQueries({
     queries: view.emdSidoCodes.map((code) =>
       getRegionBoundaryQueryOptions(MAP_REGION_CONFIG.BOUNDARY_PATH.emd(code)),
     ),
     combine: collectLoaded,
   });
 
+  const sidoRegions = useMemo(
+    () => (sido ? [...sido.regions.values()] : EMPTY_REGIONS),
+    [sido],
+  );
   const sidoBBoxes = useMemo(
     () =>
-      sido
-        ? [...sido.regions.values()].map((region): [string, ProjectedRegion['bbox']] => [
-            region.code,
-            region.bbox,
-          ])
-        : [],
-    [sido],
+      sidoRegions.map((region): [string, ProjectedRegion['bbox']] => [
+        region.code,
+        region.bbox,
+      ]),
+    [sidoRegions],
   );
 
   useEffect(() => {
     const map = mapRef?.getMap();
     if (!map) return;
 
+    // 마지막으로 반영한 줌 단계. 줌하는 동안 단계가 바뀌었는지 판단한다
+    let lastLevel: RegionLevel | null = null;
+
     const update = () => {
       const level = getRegionLevelByZoom(map.getZoom());
+      lastLevel = level;
       const bounds = map.getBounds();
       const emdSidoCodes =
         level === 'emd' && bounds
@@ -88,18 +106,50 @@ export const useRegionBaseData = (): Record<RegionLevel, RegionFeatureCollection
       setView((prev) => (isSameView(prev, next) ? prev : next));
     };
 
+    // 줌 단계가 바뀌는 순간 새 단계의 경계 파일을 바로 받기 시작한다
+    // (이동이 끝날 때까지 기다리면 그동안 새 단계의 구역과 포커싱을 그릴 데이터가 없다)
+    const handleZoom = () => {
+      if (getRegionLevelByZoom(map.getZoom()) !== lastLevel) update();
+    };
+
     update();
+    map.on('zoom', handleZoom);
     map.on('moveend', update);
     return () => {
+      map.off('zoom', handleZoom);
       map.off('moveend', update);
     };
   }, [mapRef, sidoBBoxes]);
 
-  const emd = useMemo(() => mergeRegionCollections(emdCollections), [emdCollections]);
+  const emdCollection = useMemo(
+    () => mergeRegionCollections(emdData.map((data) => data.collection)),
+    [emdData],
+  );
+  const emdRegions = useMemo(
+    () => emdData.flatMap((data) => [...data.regions.values()]),
+    [emdData],
+  );
+  const sggRegions = useMemo(
+    () => (sgg ? [...sgg.regions.values()] : EMPTY_REGIONS),
+    [sgg],
+  );
+  const sggCodes = useMemo(
+    () => (sgg ? new Set(sgg.regions.keys()) : EMPTY_CODES),
+    [sgg],
+  );
 
-  return {
-    sido: sido?.collection ?? EMPTY_REGION_COLLECTION,
-    sgg: sgg?.collection ?? EMPTY_REGION_COLLECTION,
-    emd,
-  };
+  const collections = useMemo(
+    () => ({
+      sido: sido?.collection ?? EMPTY_REGION_COLLECTION,
+      sgg: sgg?.collection ?? EMPTY_REGION_COLLECTION,
+      emd: emdCollection,
+    }),
+    [sido, sgg, emdCollection],
+  );
+  const regions = useMemo(
+    () => ({ sido: sidoRegions, sgg: sggRegions, emd: emdRegions }),
+    [sidoRegions, sggRegions, emdRegions],
+  );
+
+  return { collections, regions, sggCodes };
 };

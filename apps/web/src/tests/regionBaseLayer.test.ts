@@ -1,11 +1,20 @@
 import {
+  findFocusedParentCode,
+  getFocusedRegionCodes,
+  getLayerFocusedCodes,
+  getGridSamplePoints,
+  getParentRegionCode,
   getRegionLevelByZoom,
   getVisibleSidoCodes,
   mergeRegionCollections,
   toLabelPointCollection,
   toRegionLabelCollection,
 } from '@/components/map/regionBaseLayer/regionBaseLayer.calc';
-import type { RegionFeatureCollection } from '@/components/map/regionPhotoLayer/regionBoundary.calc';
+import {
+  projectRegionFeature,
+  type ProjectedRegion,
+  type RegionFeatureCollection,
+} from '@/components/map/regionPhotoLayer/regionBoundary.calc';
 
 const square = {
   type: 'Polygon' as const,
@@ -96,5 +105,119 @@ describe('화면에 걸친 시·도', () => {
       '11',
       '41',
     ]);
+  });
+});
+
+describe('상위 구역 코드', () => {
+  const sggCodes = new Set(['41110', '11215', '41360']);
+
+  it('시·군·구의 상위 구역은 코드 앞 2자리 시·도', () => {
+    expect(getParentRegionCode('sgg', '41360', sggCodes)).toBe('41');
+  });
+
+  it('읍·면·동의 상위 구역은 코드 앞 5자리 시·군·구', () => {
+    expect(getParentRegionCode('emd', '41360250', sggCodes)).toBe('41360');
+    // 끝자리가 0 이 아닌 시·군·구 (광진구)
+    expect(getParentRegionCode('emd', '11215710', sggCodes)).toBe('11215');
+  });
+
+  it('구가 있는 시의 읍·면·동은 구 코드 대신 시 코드를 상위 구역으로 쓴다', () => {
+    // 수원시 장안구(41111) 의 동 → 수원시(41110)
+    expect(getParentRegionCode('emd', '41111530', sggCodes)).toBe('41110');
+  });
+
+  it('시·도는 상위 구역이 없다', () => {
+    expect(getParentRegionCode('sido', '41', sggCodes)).toBeNull();
+  });
+});
+
+describe('화면 격자 샘플 점', () => {
+  it('화면을 가로·세로 칸으로 나눈 각 칸의 가운데 점', () => {
+    expect(getGridSamplePoints(100, 40, 2, 2)).toEqual([
+      [25, 10],
+      [75, 10],
+      [25, 30],
+      [75, 30],
+    ]);
+  });
+});
+
+const box = (
+  code: string,
+  [west, south, east, north]: [number, number, number, number],
+): ProjectedRegion =>
+  projectRegionFeature({
+    type: 'Feature',
+    properties: { code },
+    geometry: {
+      type: 'Polygon',
+      coordinates: [
+        [
+          [west, south],
+          [east, south],
+          [east, north],
+          [west, north],
+          [west, south],
+        ],
+      ],
+    },
+  })!;
+
+describe('포커싱된 상위 구역', () => {
+  const regions = [
+    box('41110', [127, 37, 127.5, 37.5]),
+    box('41130', [127.5, 37, 128, 37.5]),
+    box('11110', [126.5, 37, 127, 37.5]),
+  ];
+  const getParent = (code: string) => code.slice(0, 2);
+
+  it('샘플 점이 가장 많이 떨어진 상위 구역 (화면에서 가장 넓게 보이는 상위 구역)', () => {
+    const points: [number, number][] = [
+      [126.7, 37.2], // 서울
+      [126.8, 37.3], // 서울
+      [127.2, 37.2], // 경기
+      [127.7, 37.2], // 경기 (다른 시)
+      [127.8, 37.3], // 경기 (다른 시)
+    ];
+    expect(findFocusedParentCode(points, regions, getParent)).toBe('41');
+  });
+
+  it('구역에 떨어진 점이 없으면 (바다만 보이면) null', () => {
+    expect(findFocusedParentCode([[130, 30]], regions, getParent)).toBeNull();
+  });
+});
+
+describe('포커싱된 구역 코드', () => {
+  const collection: RegionFeatureCollection = {
+    type: 'FeatureCollection',
+    features: ['41110', '41130', '11110'].map((code) => ({
+      type: 'Feature' as const,
+      properties: { code },
+      geometry: square,
+    })),
+  };
+
+  it('상위 구역이 포커싱된 구역인 구역 코드만 반환한다', () => {
+    expect(getFocusedRegionCodes(collection, '41', (code) => code.slice(0, 2))).toEqual([
+      '41110',
+      '41130',
+    ]);
+  });
+});
+
+describe('단계별 레이어의 포커싱 구역 코드', () => {
+  it('시·도 단계는 계산한 단계와 관계없이 모든 구역이 포커싱(null)', () => {
+    expect(getLayerFocusedCodes('sido', 'sgg', ['41110'])).toBeNull();
+  });
+
+  it('포커싱을 계산한 단계는 계산한 코드를 그대로 쓴다', () => {
+    expect(getLayerFocusedCodes('sgg', 'sgg', ['41110'])).toEqual(['41110']);
+    // 바다만 보여서 포커싱 구역이 없으면 모두 밝게
+    expect(getLayerFocusedCodes('sgg', 'sgg', null)).toBeNull();
+  });
+
+  it('아직 포커싱을 계산하지 않은 단계는 모두 어둡게(빈 배열)', () => {
+    expect(getLayerFocusedCodes('emd', 'sgg', ['41110'])).toEqual([]);
+    expect(getLayerFocusedCodes('sgg', 'sido', null)).toEqual([]);
   });
 });

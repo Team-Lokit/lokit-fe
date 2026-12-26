@@ -4,7 +4,7 @@
  * - 새 메시지 타입 추가 시 BRIDGE_MESSAGE_TYPES와 해당 Request/Response 인터페이스를 함께 추가.
  */
 
-import type { GpsCoordinates } from './utils/parseGpsFromExif';
+import type { GpsCoordinates } from './utils/photoExif';
 
 export const BRIDGE_MESSAGE_TYPES = {
   PICK_IMAGE: 'PICK_IMAGE',
@@ -36,6 +36,11 @@ export interface CommonResponse {
   requestId: string;
   status: BridgeStatus;
   error?: string;
+  /**
+   * 에러 종류를 구분하는 코드 (사람이 읽는 메시지는 error)
+   * - 예: PICK_IMAGE의 'permission' (권한 거부)
+   */
+  errorCode?: string;
 }
 
 export type PickImageSource = 'library' | 'camera';
@@ -74,9 +79,25 @@ export interface PickedAsset {
   takenAt?: string;
 }
 
+/**
+ * 사진 선택 에러 코드 (react-native-image-picker의 errorCode와 같은 값)
+ * - permission: 카메라/사진 권한 거부
+ * - camera_unavailable: 카메라를 쓸 수 없음 (예: 시뮬레이터)
+ * - others: 그 밖의 에러
+ */
+export const PICK_IMAGE_ERROR_CODES = {
+  PERMISSION: 'permission',
+  CAMERA_UNAVAILABLE: 'camera_unavailable',
+  OTHERS: 'others',
+} as const;
+
+export type PickImageErrorCode =
+  (typeof PICK_IMAGE_ERROR_CODES)[keyof typeof PICK_IMAGE_ERROR_CODES];
+
 export interface PickImageResponse extends CommonResponse {
   type: typeof BRIDGE_MESSAGE_TYPES.PICK_IMAGE_RESULT;
   assets?: PickedAsset[];
+  errorCode?: PickImageErrorCode;
 }
 
 /**
@@ -148,6 +169,12 @@ export type BridgeResponse =
   | OpenNotificationSettingsResponse
   | GetDeviceTokenResponse;
 
-export { parseGpsFromExif, type GpsCoordinates } from './utils/parseGpsFromExif';
+export {
+  isValidGpsCoordinates,
+  parseGpsFromExif,
+  parsePhotoExif,
+  type GpsCoordinates,
+  type PhotoExif,
+} from './utils/photoExif';
 export { getPushTargetPath } from './utils/getPushTargetPath';
 export { isDevUrl } from './utils/isDevUrl';
