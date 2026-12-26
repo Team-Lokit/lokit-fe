@@ -142,7 +142,11 @@ function AppContent() {
         if (supported) {
           return Linking.openURL(url);
         }
-        alertKakaoTalkRequired();
+        // 카카오톡 링크는 위에서 따로 처리하므로, 여기는 그 밖의 앱 링크
+        Alert.alert(
+          '앱을 열 수 없음',
+          '이 링크를 열 수 있는 앱이 설치되어 있지 않습니다.',
+        );
       })
       .catch(e => console.log('[onShouldStartLoadWithRequest] cannot open', url, e));
     return false;
@@ -176,6 +180,10 @@ function AppContent() {
         )}
         onLoad={handleWebViewLoad}
         onMessage={onBridgeMessage}
+        // 모든 주소를 onShouldStartLoadWithRequest 에서 판단한다.
+        // 기본값(http/https만)이면 intent: 같은 주소는 핸들러를 거치지 않고 라이브러리가 바로 Linking 으로 열려다
+        // 실패한다. (Android 카카오톡 로그인 intent 가 "Can't open url" 경고와 함께 막힘)
+        originWhitelist={['*']}
         onShouldStartLoadWithRequest={onShouldStartLoadWithRequest}
         // dvh 단위가 모바일 웹뷰에서 제대로 작동하지 않는 문제를 해결
         injectedJavaScript={`
