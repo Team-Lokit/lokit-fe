@@ -2,6 +2,8 @@ export const API_URL = {
   AUTH: {
     LOGIN: '/auth/login',
     KAKAO: '/auth/kakao',
+    /** 카카오 인가 코드를 받는 백엔드 콜백 (백엔드 KAKAO_REDIRECT_URI 와 같은 주소) */
+    KAKAO_CALLBACK: '/auth/kakao/callback',
     APPLE: '/auth/apple',
     REFRESH: '/auth/refresh',
     LOGOUT: '/auth/logout',
