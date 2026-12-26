@@ -92,6 +92,7 @@ export default function MapRoute() {
     viewState,
     mapViewRef,
     handleViewStateChange,
+    flushViewStateChange,
     isViewRestored,
     saveViewForReturn,
   } = useMapRouteViewState();
@@ -379,6 +380,7 @@ export default function MapRoute() {
           regions={mapRegions}
           onRegionClick={handleRegionClick}
           onViewStateChange={handleViewStateChange}
+          onMoveEnd={flushViewStateChange}
         />
       )}
 
