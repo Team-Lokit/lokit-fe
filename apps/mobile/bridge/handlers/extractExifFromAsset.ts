@@ -1,34 +1,37 @@
 import type { Asset } from 'react-native-image-picker';
-import { parseGpsFromExif, type GpsCoordinates } from '@repo/webview-bridge';
+import { parsePhotoExif, type PhotoExif } from '@repo/webview-bridge';
+
+const EMPTY_EXIF: PhotoExif = { location: null, takenAt: null };
 
 /**
- * 선택된 사진의 원본 EXIF에서 GPS 좌표를 추출한다.
+ * 선택된 사진의 원본 EXIF에서 촬영 위치와 촬영 일시를 추출한다.
  *
  * 피커가 준 base64(원본, 리사이즈 안 함)에서 바로 파싱한다.
- * - 네이티브 리사이즈는 EXIF GPS를 제거하므로 반드시 리사이즈 전 원본에서 뽑아야 한다.
+ * - 네이티브 리사이즈는 EXIF를 제거하므로 반드시 리사이즈 전 원본에서 뽑아야 한다.
  * - 로컬 파일을 fetch로 읽는 방식은 Android RN에서 실패하므로 base64를 직접 디코드한다.
- * - 실패/부재 시 null → 현재 위치/수동 선택 폴백으로 degrade한다.
+ * - 촬영일을 피커의 timestamp(includeExtra) 대신 EXIF에서 읽는 이유:
+ *   iOS에서 includeExtra는 사진 권한을 요구해, 사진 권한이 "없음"인 사용자는
+ *   피커가 아예 열리지 않는다.
+ * - 실패/부재 시 null → 위치는 현재 위치/수동 선택, 촬영일은 파일 시각으로 폴백한다.
  *
  * TODO(android-geotag): Android는 이 방식으로 GPS를 얻을 수 없다.
  *   Android 13+ 시스템 Photo Picker(com.android.providers.media.photopicker)가
  *   프라이버시로 위치 EXIF를 제거한 사본만 넘겨주기 때문에, base64/원본 파일 모두
- *   GPS가 0으로 비어 있다(= parseGpsFromExif가 null 반환 → 현재 위치 폴백).
+ *   GPS가 0으로 비어 있다(= location이 null → 현재 위치 폴백).
  *   iOS는 원본 EXIF가 보존되어 정상 동작한다.
  *   Android에서 사진 촬영 위치가 필요해지면 시스템 Photo Picker 대신
  *   MediaStore 직접 접근(ACCESS_MEDIA_LOCATION + MediaStore.setRequireOriginal),
  *   또는 @react-native-camera-roll/camera-roll 기반 자체 갤러리로 교체해야 한다.
  */
-export const extractGpsFromAsset = async (
-  asset: Asset,
-): Promise<GpsCoordinates | null> => {
+export const extractExifFromAsset = async (asset: Asset): Promise<PhotoExif> => {
   if (!asset.base64) {
-    return null;
+    return EMPTY_EXIF;
   }
 
   try {
-    return parseGpsFromExif(base64ToArrayBuffer(asset.base64));
+    return parsePhotoExif(base64ToArrayBuffer(asset.base64));
   } catch {
-    return null;
+    return EMPTY_EXIF;
   }
 };
 
