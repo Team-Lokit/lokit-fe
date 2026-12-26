@@ -26,7 +26,8 @@ const isSameFocus = (a: FocusedParentRegion, b: FocusedParentRegion) =>
  * - 읍·면·동 단계: 시·군·구
  * - 시·도 단계: 상위 구역이 전국 하나이므로 없음 (모든 시·도가 포커싱)
  *
- * 지도 이동이 끝날 때, 그리고 경계 데이터가 새로 들어왔을 때 다시 계산한다.
+ * 지도 이동이 끝날 때, 줌 단계가 바뀌는 순간, 경계 데이터가 새로 들어왔을 때 다시 계산한다.
+ * (줌 단계가 바뀌는 순간에도 계산해서, 확대·축소 중에도 이동하려는 구역이 바로 보이게 한다)
  */
 export const useFocusedParentRegion = (
   regions: Record<RegionLevel, ProjectedRegion[]>,
@@ -39,8 +40,12 @@ export const useFocusedParentRegion = (
     const map = mapRef?.getMap();
     if (!map) return;
 
+    // 마지막으로 계산한 줌 단계. 줌하는 동안 단계가 바뀌었는지 판단한다
+    let computedLevel: RegionLevel | null = null;
+
     const update = () => {
       const level = getRegionLevelByZoom(map.getZoom());
+      computedLevel = level;
       let code: string | null = null;
       if (level !== 'sido') {
         const { clientWidth, clientHeight } = map.getCanvas();
@@ -59,9 +64,15 @@ export const useFocusedParentRegion = (
       setFocus((prev) => (isSameFocus(prev, next) ? prev : next));
     };
 
+    const handleZoom = () => {
+      if (getRegionLevelByZoom(map.getZoom()) !== computedLevel) update();
+    };
+
     update();
+    map.on('zoom', handleZoom);
     map.on('moveend', update);
     return () => {
+      map.off('zoom', handleZoom);
       map.off('moveend', update);
     };
   }, [mapRef, regions, sggCodes]);

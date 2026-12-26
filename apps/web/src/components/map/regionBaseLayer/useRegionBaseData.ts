@@ -86,8 +86,12 @@ export const useRegionBaseData = (): RegionBaseData => {
     const map = mapRef?.getMap();
     if (!map) return;
 
+    // 마지막으로 반영한 줌 단계. 줌하는 동안 단계가 바뀌었는지 판단한다
+    let lastLevel: RegionLevel | null = null;
+
     const update = () => {
       const level = getRegionLevelByZoom(map.getZoom());
+      lastLevel = level;
       const bounds = map.getBounds();
       const emdSidoCodes =
         level === 'emd' && bounds
@@ -102,9 +106,17 @@ export const useRegionBaseData = (): RegionBaseData => {
       setView((prev) => (isSameView(prev, next) ? prev : next));
     };
 
+    // 줌 단계가 바뀌는 순간 새 단계의 경계 파일을 바로 받기 시작한다
+    // (이동이 끝날 때까지 기다리면 그동안 새 단계의 구역과 포커싱을 그릴 데이터가 없다)
+    const handleZoom = () => {
+      if (getRegionLevelByZoom(map.getZoom()) !== lastLevel) update();
+    };
+
     update();
+    map.on('zoom', handleZoom);
     map.on('moveend', update);
     return () => {
+      map.off('zoom', handleZoom);
       map.off('moveend', update);
     };
   }, [mapRef, sidoBBoxes]);
