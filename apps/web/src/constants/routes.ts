@@ -23,8 +23,15 @@ export const ROUTES = {
         date?: string;
       },
     ) => buildUrlWithQueryParams(`/photo/${photoId}`, params),
-    VIEW_WITH_CLUSTER: (photoId: number, clusterId: string) =>
-      `/photo/${photoId}?clusterId=${clusterId}`,
+    VIEW_WITH_CLUSTER: (
+      photoId: number,
+      clusterId: string,
+      params?: {
+        /** 지도에서 선택한 앨범. 있으면 클러스터 사진 중 해당 앨범 사진만 슬라이더에 노출 */
+        albumId?: number;
+        source?: string;
+      },
+    ) => buildUrlWithQueryParams(`/photo/${photoId}`, { clusterId, ...params }),
   },
   CONNECT: '/connect',
   MYPAGE: '/mypage',

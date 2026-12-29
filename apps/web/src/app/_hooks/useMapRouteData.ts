@@ -85,7 +85,10 @@ export const useMapRouteData = ({
       ? viewContext.clusterId
       : null;
 
-  const { data: clusterPhotosData } = useGetClusterPhotos(clusterId ?? '');
+  const { data: clusterPhotosData } = useGetClusterPhotos(
+    clusterId ?? '',
+    selectedAlbumId ? { albumId: selectedAlbumId } : undefined,
+  );
 
   return {
     albumList: mapMeResponse.data?.albums ?? [],

@@ -64,12 +64,19 @@ const usePhotoData = ({
   );
 
   const clusterIdForFetch = clusterIdFromQuery ?? '';
-  const { data: clusterPhotosData } = useGetClusterPhotos(clusterIdForFetch, {
-    query: {
-      ...getGetClusterPhotosQueryOptions(clusterIdForFetch),
-      enabled: enabled && !!clusterIdFromQuery,
+  const clusterPhotosParams = albumIdFromQuery
+    ? { albumId: albumIdFromQuery }
+    : undefined;
+  const { data: clusterPhotosData } = useGetClusterPhotos(
+    clusterIdForFetch,
+    clusterPhotosParams,
+    {
+      query: {
+        ...getGetClusterPhotosQueryOptions(clusterIdForFetch, clusterPhotosParams),
+        enabled: enabled && !!clusterIdFromQuery,
+      },
     },
-  });
+  );
 
   const firstClusterPhoto = clusterPhotosData?.[0];
   const clusterFallbackPhotoDetail = firstClusterPhoto

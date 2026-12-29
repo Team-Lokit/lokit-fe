@@ -36,6 +36,7 @@ import type {
   CreateCommentRequest,
   CreatePhotoRequest,
   DisconnectNoticeResponse,
+  GetClusterPhotosParams,
   GetDayPhotosParams,
   GetLocationInfoParams,
   GetMapMeV11200,
@@ -1929,7 +1930,7 @@ export const useRefreshInvite = <
 };
 
 /**
- * 현재 로그인된 사용자의 세션(리프레시 토큰, 인증 쿠키)을 종료하고 푸시 디바이스 토큰을 삭제합니다.
+ * 현재 기기의 세션(이 기기의 리프레시 토큰, 인증 쿠키)을 종료하고 푸시 디바이스 토큰을 삭제합니다. 다른 기기의 로그인은 유지됩니다.
 
 - 요청 본문은 **선택**입니다.
 - `deviceToken` 을 보내면 **이 기기의 토큰만** 삭제합니다. 같은 계정의 다른 기기는 계속 푸시를 받습니다.
@@ -3750,16 +3751,24 @@ export function useGetLocationInfoSuspense<
         
  * @summary 클러스터 내 사진 목록 조회
  */
-export const getClusterPhotos = (clusterId: string, signal?: AbortSignal) => {
+export const getClusterPhotos = (
+  clusterId: string,
+  params?: GetClusterPhotosParams,
+  signal?: AbortSignal,
+) => {
   return customFetcher<ClusterPhotoResponse[]>({
     url: `/map/clusters/${clusterId}/photos`,
     method: 'GET',
+    params,
     signal,
   });
 };
 
-export const getGetClusterPhotosQueryKey = (clusterId?: string) => {
-  return [`/map/clusters/${clusterId}/photos`] as const;
+export const getGetClusterPhotosQueryKey = (
+  clusterId?: string,
+  params?: GetClusterPhotosParams,
+) => {
+  return [`/map/clusters/${clusterId}/photos`, ...(params ? [params] : [])] as const;
 };
 
 export const getGetClusterPhotosQueryOptions = <
@@ -3767,17 +3776,19 @@ export const getGetClusterPhotosQueryOptions = <
   TError = ApiResponseErrorDetail,
 >(
   clusterId: string,
+  params?: GetClusterPhotosParams,
   options?: {
     query?: UseQueryOptions<Awaited<ReturnType<typeof getClusterPhotos>>, TError, TData>;
   },
 ) => {
   const { query: queryOptions } = options ?? {};
 
-  const queryKey = queryOptions?.queryKey ?? getGetClusterPhotosQueryKey(clusterId);
+  const queryKey =
+    queryOptions?.queryKey ?? getGetClusterPhotosQueryKey(clusterId, params);
 
   const queryFn: QueryFunction<Awaited<ReturnType<typeof getClusterPhotos>>> = ({
     signal,
-  }) => getClusterPhotos(clusterId, signal);
+  }) => getClusterPhotos(clusterId, params, signal);
 
   return { queryKey, queryFn, enabled: !!clusterId, ...queryOptions } as UseQueryOptions<
     Awaited<ReturnType<typeof getClusterPhotos>>,
@@ -3800,11 +3811,12 @@ export function useGetClusterPhotos<
   TError = ApiResponseErrorDetail,
 >(
   clusterId: string,
+  params?: GetClusterPhotosParams,
   options?: {
     query?: UseQueryOptions<Awaited<ReturnType<typeof getClusterPhotos>>, TError, TData>;
   },
 ): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
-  const queryOptions = getGetClusterPhotosQueryOptions(clusterId, options);
+  const queryOptions = getGetClusterPhotosQueryOptions(clusterId, params, options);
 
   const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
     queryKey: QueryKey;
@@ -3820,6 +3832,7 @@ export const getGetClusterPhotosSuspenseQueryOptions = <
   TError = ApiResponseErrorDetail,
 >(
   clusterId: string,
+  params?: GetClusterPhotosParams,
   options?: {
     query?: UseSuspenseQueryOptions<
       Awaited<ReturnType<typeof getClusterPhotos>>,
@@ -3830,11 +3843,12 @@ export const getGetClusterPhotosSuspenseQueryOptions = <
 ) => {
   const { query: queryOptions } = options ?? {};
 
-  const queryKey = queryOptions?.queryKey ?? getGetClusterPhotosQueryKey(clusterId);
+  const queryKey =
+    queryOptions?.queryKey ?? getGetClusterPhotosQueryKey(clusterId, params);
 
   const queryFn: QueryFunction<Awaited<ReturnType<typeof getClusterPhotos>>> = ({
     signal,
-  }) => getClusterPhotos(clusterId, signal);
+  }) => getClusterPhotos(clusterId, params, signal);
 
   return { queryKey, queryFn, ...queryOptions } as UseSuspenseQueryOptions<
     Awaited<ReturnType<typeof getClusterPhotos>>,
@@ -3857,6 +3871,7 @@ export function useGetClusterPhotosSuspense<
   TError = ApiResponseErrorDetail,
 >(
   clusterId: string,
+  params?: GetClusterPhotosParams,
   options?: {
     query?: UseSuspenseQueryOptions<
       Awaited<ReturnType<typeof getClusterPhotos>>,
@@ -3865,7 +3880,11 @@ export function useGetClusterPhotosSuspense<
     >;
   },
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: QueryKey } {
-  const queryOptions = getGetClusterPhotosSuspenseQueryOptions(clusterId, options);
+  const queryOptions = getGetClusterPhotosSuspenseQueryOptions(
+    clusterId,
+    params,
+    options,
+  );
 
   const query = useSuspenseQuery(queryOptions) as UseSuspenseQueryResult<
     TData,
