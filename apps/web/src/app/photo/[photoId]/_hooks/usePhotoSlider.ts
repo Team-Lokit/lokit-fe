@@ -27,11 +27,8 @@ const usePhotoSlider = ({
     (photoId: number) => {
       const params = new URLSearchParams();
       if (dateFromQuery) params.set('date', dateFromQuery);
-      if (albumIdFromQuery) {
-        params.set('albumId', String(albumIdFromQuery));
-      } else if (clusterIdFromQuery) {
-        params.set('clusterId', clusterIdFromQuery);
-      }
+      if (clusterIdFromQuery) params.set('clusterId', clusterIdFromQuery);
+      if (albumIdFromQuery) params.set('albumId', String(albumIdFromQuery));
       const query = params.toString();
       window.history.replaceState(
         null,

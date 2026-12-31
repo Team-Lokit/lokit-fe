@@ -8,11 +8,7 @@
 
 export type GetClusterPhotosParams = {
   /**
-   * 페이지 번호 (0부터 시작)
+   * 앨범 ID (선택). 지정 시 해당 앨범의 사진만 조회
    */
-  page?: number;
-  /**
-   * 페이지 크기
-   */
-  size?: number;
+  albumId?: number;
 };

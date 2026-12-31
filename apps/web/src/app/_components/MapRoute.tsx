@@ -278,9 +278,14 @@ export default function MapRoute() {
       location_name: mapRegion.regionName ?? '',
     });
 
+    // 지도에 보이는 사진 수와 같은 기준(선택한 앨범)으로 목록을 조회
+    const albumParams = selectedAlbumId ? { albumId: selectedAlbumId } : undefined;
+
     let photos;
     try {
-      photos = await queryClient.fetchQuery(getGetClusterPhotosQueryOptions(clusterId));
+      photos = await queryClient.fetchQuery(
+        getGetClusterPhotosQueryOptions(clusterId, albumParams),
+      );
     } catch {
       console.error('[MapRoute] Failed to load cluster photos');
       return;
@@ -294,7 +299,10 @@ export default function MapRoute() {
     const clusterSource =
       viewContext.type === VIEW_CONTEXT_TYPE.ALBUM_DETAIL ? 'album_detail' : 'home_map';
     pushKeepingMapView(
-      `${ROUTES.PHOTO.VIEW_WITH_CLUSTER(firstPhotoId, clusterId)}&source=${clusterSource}`,
+      ROUTES.PHOTO.VIEW_WITH_CLUSTER(firstPhotoId, clusterId, {
+        ...albumParams,
+        source: clusterSource,
+      }),
     );
   };
 
